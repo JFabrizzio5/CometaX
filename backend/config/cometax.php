@@ -29,10 +29,12 @@ return [
     // Valores por defecto de los campos que llena CometaX en el contrato.
     'contrato_defaults' => [
         'ciudad_firma' => env('COMETAX_CIUDAD_FIRMA', 'Ciudad de México'),
-        'p1_rfc' => env('COMETAX_P1_RFC', ''),
+        // Solo el RFC de cada prestador (pedido por Joseph el 2026-12-01): régimen fiscal e
+        // identificación van vacíos a propósito; las copias de identificación son el Anexo H.
+        'p1_rfc' => env('COMETAX_P1_RFC', 'HEGJ050523IS9'),
         'p1_regimen' => env('COMETAX_P1_REGIMEN', ''),
         'p1_id' => env('COMETAX_P1_ID', ''),
-        'p2_rfc' => env('COMETAX_P2_RFC', ''),
+        'p2_rfc' => env('COMETAX_P2_RFC', 'SOAA051118T78'),
         'p2_regimen' => env('COMETAX_P2_REGIMEN', ''),
         'p2_id' => env('COMETAX_P2_ID', ''),
         'p_domicilio' => env('COMETAX_DOMICILIO', ''),

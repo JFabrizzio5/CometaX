@@ -19,6 +19,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use setasign\Fpdi\PdfParser\StreamReader;
+use setasign\Fpdi\Tcpdf\Fpdi;
 use Tests\TestCase;
 
 class ContratacionEnLineaTest extends TestCase
@@ -217,10 +219,60 @@ class ContratacionEnLineaTest extends TestCase
         $this->assertGreaterThan(11, count($codigos)); // 11 hojas + constancia
         // Sin hojas en blanco al final: el archivo trae exactamente las hojas que dice su pie.
         $pdf = Storage::disk('local')->get($c->signed_path);
-        $this->assertSame(count($codigos), (new \setasign\Fpdi\Tcpdf\Fpdi)->setSourceFile(\setasign\Fpdi\PdfParser\StreamReader::createByString($pdf)));
+        $this->assertSame(count($codigos), (new Fpdi)->setSourceFile(StreamReader::createByString($pdf)));
 
         $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.accept', $c), ['confirmo' => 1])->assertSessionHasNoErrors();
         $this->assertSame('vigente', $c->fresh()->status);
+    }
+
+    public function test_no_se_firma_sin_leer_los_terminos_hasta_el_final(): void
+    {
+        TermsVersion::create(['version' => '1.0', 'title' => 'Términos', 'file_path' => 't.pdf', 'sha256' => str_repeat('a', 64), 'effective_at' => '2026-11-30', 'published_at' => now()]);
+        Storage::disk('local')->put('t.pdf', $this->pdfDePrueba(1));
+        [$client, $user] = $this->clienteConAdmin();
+        $this->subirPlantilla();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
+            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
+        ]);
+        $c = Contract::firstOrFail();
+        $this->assertSame('HEGJ050523IS9', $c->dato('p1_rfc'));
+        $this->assertSame('SOAA051118T78', $c->dato('p2_rfc'));
+        $this->assertNull($c->dato('p1_regimen'));
+
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente());
+
+        // Ir directo a firmar lo regresa a los términos.
+        $this->actingAs($user, 'web')->get(route('client.contracts.show', [$c, 'paso' => 'firmar']))->assertOk()->assertSee('Lee los términos')->assertSee('hasta el final');
+
+        $this->actingAs($user, 'web')->postJson(route('client.contracts.code', $c))->assertOk();
+        $firma = ['metodo' => 'trazo', 'firma_png' => $this->firmaPng(), 'identificacion' => [UploadedFile::fake()->image('ine.jpg')],
+            'acepto_leer' => 1, 'acepto_firma' => 1, 'codigo' => $this->codigoEnviado()];
+        $this->actingAs($user, 'web')->post(route('client.contracts.sign', $c), $firma)->assertRedirect(route('client.contracts.show', [$c, 'paso' => 'terminos']));
+        $this->assertSame('enviado', $c->fresh()->status);
+
+        // Sin llegar al final (el lector no manda segundos) no cuenta.
+        $this->actingAs($user, 'web')->post(route('client.contracts.terms-read', $c), ['lei_terminos' => 1])->assertSessionHasErrors('segundos');
+
+        $this->actingAs($user, 'web')->post(route('client.contracts.terms-read', $c), ['segundos' => 95, 'paginas' => 10, 'lei_terminos' => 1])
+            ->assertRedirect(route('client.contracts.show', [$c, 'paso' => 'firmar']));
+        $this->assertSame(95, $c->events()->where('event', 'terminos_leidos')->first()->details['segundos_leyendo']);
+
+        $this->actingAs($user, 'web')->post(route('client.contracts.sign', $c), $firma)->assertSessionHasNoErrors();
+        $this->assertSame('firmado', $c->fresh()->status);
+        $this->assertStringContainsString('que leí completos en el portal', $c->fresh()->dato('_consentimiento'));
+    }
+
+    public function test_aprobar_dos_veces_no_da_403(): void
+    {
+        $lead = Lead::create(['name' => 'Ana', 'email' => 'nueva@acme.mx', 'source' => 'solicitud_cuenta', 'status' => 'nuevo', 'interest' => 'x', 'message' => 'hola hola hola']);
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.requests.approve', $lead), ['client_name' => 'Nueva SA'])
+            ->assertRedirect()->assertSessionHas('status');
+        $clientId = $lead->fresh()->client_id;
+
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.requests.approve', $lead), ['client_name' => 'Nueva SA'])
+            ->assertRedirect(route('admin.contracts.create', ['tipo' => 'contrato', 'client' => $clientId]));
+        $this->assertSame(1, User::where('email', 'nueva@acme.mx')->count());
     }
 
     public function test_el_codigo_equivocado_no_firma_y_queda_en_bitacora(): void

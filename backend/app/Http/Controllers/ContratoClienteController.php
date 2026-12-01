@@ -40,7 +40,11 @@ class ContratoClienteController extends Controller
         $user = auth()->user();
         $this->flujo->registrarVista($contract, $user);
 
-        $pasos = $contract->isContract() ? ['datos' => 'Tus datos', 'revisar' => 'Revisa', 'firmar' => 'Firma'] : ['revisar' => 'Revisa', 'firmar' => 'Firma'];
+        $terms = $contract->termsVersion ?? TermsVersion::current();
+        $pasos = ($contract->isContract() ? ['datos' => 'Tus datos'] : [])
+            + ['revisar' => 'Revisa el documento']
+            + ($terms ? ['terminos' => 'Lee los términos'] : [])
+            + ['firmar' => 'Firma'];
         $faltantes = $contract->isContract() ? $this->faltantes($contract) : [];
         $paso = $request->query('paso');
         if (! array_key_exists((string) $paso, $pasos)) {
@@ -49,13 +53,18 @@ class ContratoClienteController extends Controller
         if ($paso !== 'datos' && $faltantes) {
             $paso = 'datos';
         }
+        // No se llega a firmar sin haber leído los términos hasta el final.
+        if ($paso === 'firmar' && $terms && ! $this->terminosLeidos($contract)) {
+            $paso = 'terminos';
+        }
 
         return view('client.contract-show', [
             'contract' => $contract->load('termsVersion', 'events'),
             'pasos' => $pasos,
             'paso' => $paso,
             'faltantes' => $faltantes,
-            'terms' => $contract->termsVersion ?? TermsVersion::current(),
+            'terms' => $terms,
+            'terminosLeidos' => $this->terminosLeidos($contract),
             'puedeFirmar' => $user->role === 'admin',
             'bloqueados' => $contract->dato('_bloqueados', []),
             'planes' => config('cometax.planes'),
@@ -164,6 +173,28 @@ class ContratoClienteController extends Controller
         ]);
     }
 
+    /** El cliente llegó al final de los términos en el lector: queda en la bitácora. */
+    public function termsRead(Request $request, Contract $contract): RedirectResponse
+    {
+        $this->autorizar($contract);
+        abort_unless($contract->isSignable(), 403);
+        $terms = $contract->termsVersion ?? TermsVersion::current();
+        abort_unless($terms, 404);
+
+        $data = $request->validate([
+            'segundos' => ['required', 'integer', 'min:1'],
+            'paginas' => ['required', 'integer', 'min:1'],
+            'lei_terminos' => ['accepted'],
+        ], [
+            'segundos.required' => 'Desplázate hasta el final de los términos para continuar.',
+            'lei_terminos.accepted' => 'Confirma que leíste los términos.',
+        ]);
+
+        $this->flujo->registrarLecturaTerminos($contract, auth()->user(), $terms, (int) $data['segundos'], (int) $data['paginas']);
+
+        return redirect()->route('client.contracts.show', [$contract, 'paso' => 'firmar']);
+    }
+
     public function sendCode(Contract $contract): JsonResponse
     {
         $this->autorizar($contract);
@@ -190,6 +221,9 @@ class ContratoClienteController extends Controller
         }
         if ($contract->isContract() && $this->faltantes($contract)) {
             return redirect()->route('client.contracts.show', [$contract, 'paso' => 'datos'])->withErrors(['datos' => 'Completa tus datos antes de firmar.']);
+        }
+        if (($contract->termsVersion ?? TermsVersion::current()) && ! $this->terminosLeidos($contract)) {
+            return redirect()->route('client.contracts.show', [$contract, 'paso' => 'terminos'])->withErrors(['terminos' => 'Antes de firmar, lee los términos y condiciones hasta el final.']);
         }
 
         $pideId = $contract->isContract() && empty($contract->identity_files);
@@ -245,6 +279,11 @@ class ContratoClienteController extends Controller
     private function autorizar(Contract $c): void
     {
         abort_unless($c->client_id === auth()->user()->client_id && $c->status !== 'borrador', 403);
+    }
+
+    private function terminosLeidos(Contract $c): bool
+    {
+        return $c->events()->where('event', 'terminos_leidos')->exists();
     }
 
     /** @return array<int, string> */
@@ -312,7 +351,7 @@ class ContratoClienteController extends Controller
 
         return "Yo, {$quien}, por mi propio derecho o en representación de {$por}, declaro que leí «{$c->title}» "
             ."(folio {$c->folio}, huella SHA-256 {$c->source_sha256})"
-            .($t ? " y los Términos y condiciones versión {$t->version} (huella SHA-256 {$t->sha256})" : '')
+            .($t ? " y los Términos y condiciones versión {$t->version} (huella SHA-256 {$t->sha256}), que leí completos en el portal antes de firmar" : '')
             .', que los datos que capturé son verdaderos y que tengo facultades para obligarme. '
             .'Acepto firmar por medios electrónicos y reconozco que esta firma tiene la misma validez que mi firma autógrafa, '
             .'conforme a los artículos 89, 90 y 93 del Código de Comercio y 1803 y 1834 bis del Código Civil Federal. '

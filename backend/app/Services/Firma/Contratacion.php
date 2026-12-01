@@ -177,6 +177,17 @@ class Contratacion
         $this->bitacora->registrar($c, 'datos_capturados', $user, ['campos' => array_keys(array_filter($datos, 'filled'))]);
     }
 
+    public function registrarLecturaTerminos(Contract $c, User $user, TermsVersion $t, int $segundos, int $paginas): void
+    {
+        $this->bitacora->registrar($c, 'terminos_leidos', $user, [
+            'version' => $t->version,
+            'sha256' => $t->sha256,
+            'segundos_leyendo' => $segundos,
+            'paginas' => $paginas,
+            'hasta_el_final' => true,
+        ]);
+    }
+
     /** Vista previa con marca de agua, o copia limpia para imprimir y firmar a mano. */
     public function vistaPrevia(Contract $c, User $user, bool $paraFirmar = false): string
     {

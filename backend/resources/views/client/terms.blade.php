@@ -19,7 +19,7 @@
           <h2 class="mt-6 kicker">Qué cambia</h2>
           <p class="mt-2 whitespace-pre-line text-sm text-zinc-300">{{ $actual->summary }}</p>
         @endif
-        <a href="{{ route('client.terms.pdf', $actual) }}" target="_blank" class="btn mt-6">Leer el documento completo (PDF)</a>
+        <div class="mt-6">@include('partials.lector-pdf', ['url' => route('client.terms.pdf', $actual), 'id' => 'terminos', 'alto' => 'h-[60vh]'])</div>
 
         <div class="mt-6 rounded-xl border border-white/10 bg-white/[0.02] p-4 text-sm text-zinc-400">
           <p><b class="text-zinc-200">Si tienes precio congelado:</b> durante tu plazo los términos nuevos solo aplican si das tu «Acepto». Si no, sigues con los anteriores hasta renovar.</p>
@@ -37,8 +37,9 @@
         @else
           <form method="POST" action="{{ route('client.terms.accept', $actual) }}" class="card space-y-4">
             @csrf
-            <label class="flex items-start gap-3 text-sm text-zinc-300"><input type="checkbox" name="acepto" value="1" class="mt-1 accent-violet-500"> <span>Leí los Términos y condiciones v{{ $actual->version }} y los acepto en nombre de {{ auth()->user()->client->name }}.</span></label>
-            <button class="btn-violet w-full" @disabled(session()->has('impersonator_consultant_id'))>Acepto</button>
+            <label class="flex items-start gap-3 text-sm text-zinc-300"><input type="checkbox" name="acepto" value="1" class="mt-1 accent-violet-500 opacity-50" disabled data-requiere-lectura="terminos"> <span>Leí los Términos y condiciones v{{ $actual->version }} completos y los acepto en nombre de {{ auth()->user()->client->name }}.</span></label>
+            <button class="btn-violet w-full opacity-50" disabled data-requiere-lectura="terminos" @disabled(session()->has('impersonator_consultant_id'))>Acepto</button>
+            <p class="text-xs text-zinc-500">Se habilita al llegar al final del documento.</p>
             <p class="text-xs text-zinc-500">Queda registrado con fecha, hora e IP y te llega la confirmación por correo.</p>
           </form>
         @endif

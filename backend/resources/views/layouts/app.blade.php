@@ -67,5 +67,25 @@
     @yield('content')
   </div>
 
+  <script>
+  // Un formulario se envía una sola vez: al primer envío se desactivan sus botones.
+  // Evita el doble clic que repetía acciones (y daba 403 al aprobar una solicitud).
+  document.addEventListener('submit', function (e) {
+    const f = e.target;
+    if (e.defaultPrevented || (f.method || '').toLowerCase() !== 'post' || f.dataset.enviando) return;
+    f.dataset.enviando = '1';
+    f.querySelectorAll('button:not([type=button]), input[type=submit]').forEach(function (b) {
+      b.disabled = true;
+      if (b.tagName === 'BUTTON') { b.dataset.texto = b.innerHTML; b.innerHTML = 'Procesando…'; }
+    });
+  });
+  window.addEventListener('pageshow', function () {
+    document.querySelectorAll('form[data-enviando]').forEach(function (f) {
+      delete f.dataset.enviando;
+      f.querySelectorAll('button[disabled]').forEach(function (b) { b.disabled = false; if (b.dataset.texto) b.innerHTML = b.dataset.texto; });
+    });
+  });
+  </script>
+
 </body>
 </html>

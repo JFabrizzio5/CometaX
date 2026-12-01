@@ -30,7 +30,15 @@ class SolicitudCuentaAdminController extends Controller
 
     public function approve(Request $request, Lead $lead, Correos $correos): RedirectResponse
     {
-        abort_unless($lead->status === 'nuevo', 403);
+        // Doble clic o recargar la página: ya estaba aprobada, se lleva al mismo siguiente paso.
+        if ($lead->status === 'convertido' && $lead->client_id) {
+            return redirect()->route('admin.contracts.create', ['tipo' => 'contrato', 'client' => $lead->client_id])
+                ->with('status', 'Esta solicitud ya estaba aprobada y su acceso ya se envió. Siguiente paso: prepara su contrato.');
+        }
+        if ($lead->status !== 'nuevo') {
+            return redirect()->route('admin.requests.index', ['estado' => 'todas'])
+                ->withErrors(['lead' => 'Esa solicitud ya se había descartado.']);
+        }
         $data = $request->validate(['client_name' => ['required', 'string', 'max:200']]);
 
         if (User::where('email', $lead->email)->exists()) {
@@ -55,8 +63,8 @@ class SolicitudCuentaAdminController extends Controller
 
         $correos->cuentaAprobada($user);
 
-        return redirect()->route('admin.clients.show', $user->client_id)
-            ->with('status', "Cuenta creada y enlace enviado a {$user->email}. Siguiente paso: crea su contrato.");
+        return redirect()->route('admin.contracts.create', ['tipo' => 'contrato', 'client' => $user->client_id])
+            ->with('status', "Listo: se creó la cuenta de {$data['client_name']} y le llegó a {$user->email} el enlace para crear su contraseña. Siguiente paso: prepara su contrato aquí abajo y envíaselo.");
     }
 
     public function reject(Request $request, Lead $lead, Correos $correos): RedirectResponse

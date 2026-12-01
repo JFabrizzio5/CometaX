@@ -27,6 +27,9 @@
         </div>
         <p class="mt-3 whitespace-pre-line text-sm text-zinc-300">{{ $l->message }}</p>
         @if ($l->status === 'nuevo')
+          <p class="mt-4 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-xs text-zinc-400">
+            <b class="text-zinc-200">Al aprobar:</b> se crea el cliente con este correo como administrador, le llega un enlace para crear su contraseña y pasas directo a preparar su contrato. Un solo clic basta.
+          </p>
           <div class="mt-4 flex flex-wrap items-end gap-3 border-t border-white/10 pt-4">
             <form method="POST" action="{{ route('admin.requests.approve', $l) }}" class="flex flex-wrap items-end gap-2">@csrf
               <div><label class="lbl">Nombre del cliente (razón social)</label><input name="client_name" value="{{ $l->company ?: $l->name }}" class="inp !mt-1 w-72" required></div>
@@ -39,7 +42,10 @@
             </form>
           </div>
         @elseif ($l->client)
-          <a href="{{ route('admin.clients.show', $l->client) }}" class="mt-3 inline-block text-sm text-violet-300 underline">Ver cliente →</a>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <a href="{{ route('admin.contracts.create', ['tipo' => 'contrato', 'client' => $l->client_id]) }}" class="btn-violet h-9">Preparar su contrato</a>
+            <a href="{{ route('admin.clients.show', $l->client) }}" class="btn h-9">Ver cliente</a>
+          </div>
         @endif
       </div>
     @empty

@@ -324,8 +324,46 @@
               @endif
             </div>
           </div>
-          <a href="{{ route('client.contracts.show', [$contract, 'paso' => 'firmar']) }}" class="btn-violet w-full h-12">Todo bien, ir a firmar →</a>
+          <a href="{{ route('client.contracts.show', [$contract, 'paso' => $terms ? 'terminos' : 'firmar']) }}" class="btn-violet w-full h-12">Todo bien, continuar →</a>
           <p class="text-xs text-zinc-500">¿Algo no te cuadra? <a href="{{ route('client.messages') }}" class="text-violet-300 underline">Escríbenos</a> antes de firmar.</p>
+        </aside>
+      </div>
+
+    @elseif ($paso === 'terminos')
+      {{-- ------------------------------ Términos (lectura obligatoria) ------------------------------ --}}
+      <div class="mt-8 grid gap-6 lg:grid-cols-3">
+        <section class="lg:col-span-2">
+          @include('partials.lector-pdf', ['url' => route('client.terms.pdf', $terms), 'id' => 'terminos'])
+        </section>
+        <aside class="space-y-4">
+          <div class="card text-sm">
+            <h2 class="text-lg font-semibold">Términos y condiciones v{{ $terms->version }}</h2>
+            <p class="mt-2 text-zinc-300">Forman parte de tu {{ mb_strtolower($contract->kindLabel()) }}. Para poder firmar tienes que leerlos <b>hasta el final</b>.</p>
+            <ul class="mt-3 space-y-1.5 text-zinc-400">
+              <li>• Qué incluye y qué no incluye tu plan.</li>
+              <li>• Cómo y cuándo se paga, y qué pasa si hay atraso.</li>
+              <li>• Cómo cancelar y cómo cambian los precios.</li>
+              <li>• Datos personales, seguridad y responsabilidades.</li>
+            </ul>
+            @if ($terminosLeidos)
+              <p class="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-emerald-200">Ya los leíste hasta el final.</p>
+            @endif
+          </div>
+          @if ($terminosLeidos)
+            <a href="{{ route('client.contracts.show', [$contract, 'paso' => 'firmar']) }}" class="btn-violet h-12 w-full">Continuar a firmar →</a>
+          @else
+            <form method="POST" action="{{ route('client.contracts.terms-read', $contract) }}" class="card space-y-4">
+              @csrf
+              <input type="hidden" name="segundos" data-lectura-segundos="terminos">
+              <input type="hidden" name="paginas" data-lectura-paginas="terminos">
+              <label class="flex items-start gap-3 text-sm text-zinc-300">
+                <input type="checkbox" name="lei_terminos" value="1" class="mt-1 accent-violet-500 opacity-50" disabled data-requiere-lectura="terminos">
+                <span>Leí los Términos y condiciones v{{ $terms->version }} completos.</span>
+              </label>
+              <button class="btn-violet h-12 w-full opacity-50" disabled data-requiere-lectura="terminos" @disabled($vistaCliente)>Continuar a firmar →</button>
+              <p class="text-xs text-zinc-500">Se habilita al llegar a la última página. Queda registrado en la constancia de tu firma.</p>
+            </form>
+          @endif
         </aside>
       </div>
 
@@ -389,7 +427,7 @@
             <section class="card space-y-3">
               <h2 class="text-lg font-semibold">{{ $contract->isContract() ? '3' : '2' }}. Confirma</h2>
               <label class="flex items-start gap-3 text-sm text-zinc-300"><input type="checkbox" name="acepto_leer" value="1" class="mt-1 accent-violet-500" @checked(old('acepto_leer'))>
-                <span>Leí completo «{{ $contract->title }}»{{ $terms ? ' y los Términos y condiciones v'.$terms->version : '' }}, y los datos que capturé son verdaderos.</span></label>
+                <span>Leí completo «{{ $contract->title }}»{{ $terms ? ' y los Términos y condiciones v'.$terms->version.' (los leíste hasta el final en el paso anterior)' : '' }}, y los datos que capturé son verdaderos.</span></label>
               <label class="flex items-start gap-3 text-sm text-zinc-300"><input type="checkbox" name="acepto_firma" value="1" class="mt-1 accent-violet-500" @checked(old('acepto_firma'))>
                 <span>Acepto firmar por medios electrónicos y reconozco que esta firma vale igual que mi firma autógrafa (arts. 89 y 93 del Código de Comercio y 1803 y 1834 bis del Código Civil Federal).</span></label>
             </section>

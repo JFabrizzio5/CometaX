@@ -26,15 +26,12 @@
 
   @if ($kind === 'contrato')
     <section class="card space-y-4">
-      <div><h2 class="text-lg font-semibold">Datos de LOS PRESTADORES</h2><p class="hint">Se rellenan solos con lo configurado en el servidor (COMETAX_P1_RFC, etc.). Cámbialos aquí si hace falta.</p></div>
-      <div class="grid gap-3 sm:grid-cols-3">
+      <div><h2 class="text-lg font-semibold">Datos de LOS PRESTADORES</h2><p class="hint">Ya vienen llenos. En el contrato solo va el RFC de cada uno; régimen fiscal e identificación se dejan en blanco (las copias de identificación son el Anexo H).</p></div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div><label class="lbl">RFC de Joseph Fabrizzio</label><input name="data[p1_rfc]" value="{{ $o('p1_rfc', $defaults['p1_rfc']) }}" class="inp uppercase" maxlength="13"></div>
+        <div><label class="lbl">RFC de José Ángel</label><input name="data[p2_rfc]" value="{{ $o('p2_rfc', $defaults['p2_rfc']) }}" class="inp uppercase" maxlength="13"></div>
         <div><label class="lbl">Ciudad de firma</label><input name="data[ciudad_firma]" value="{{ $o('ciudad_firma', $defaults['ciudad_firma']) }}" class="inp"></div>
-        <div class="sm:col-span-2"><label class="lbl">Domicilio para notificaciones</label><input name="data[p_domicilio]" value="{{ $o('p_domicilio', $defaults['p_domicilio']) }}" class="inp"></div>
-        @foreach (['p1' => 'Joseph Fabrizzio', 'p2' => 'José Ángel'] as $p => $n)
-          <div><label class="lbl">RFC de {{ $n }}</label><input name="data[{{ $p }}_rfc]" value="{{ $o($p.'_rfc', $defaults[$p.'_rfc']) }}" class="inp uppercase"></div>
-          <div><label class="lbl">Régimen fiscal</label><input name="data[{{ $p }}_regimen]" value="{{ $o($p.'_regimen', $defaults[$p.'_regimen']) }}" class="inp"></div>
-          <div><label class="lbl">Identificación</label><input name="data[{{ $p }}_id]" value="{{ $o($p.'_id', $defaults[$p.'_id']) }}" class="inp"></div>
-        @endforeach
+        <div><label class="lbl">Domicilio para notificaciones (opcional)</label><input name="data[p_domicilio]" value="{{ $o('p_domicilio', $defaults['p_domicilio']) }}" class="inp" placeholder="Si se deja vacío, las notificaciones son por correo"></div>
       </div>
     </section>
 
