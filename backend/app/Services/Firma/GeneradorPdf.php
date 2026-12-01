@@ -144,7 +144,7 @@ class GeneradorPdf
                 $pdf->SetTextColor(90, 30, 30);
                 $pdf->SetXY($notaPago[1], $notaPago[2]);
                 $nota = $c->dato('cobra') === 'ambos'
-                    ? 'Pago dividido ('.$c->dato('reparto', '50 % a cada uno').'); cada uno factura su parte. Cambios de cuenta: solo por correo de '.config('cometax.buzon').', nunca por WhatsApp.'
+                    ? 'Pagos a las cuentas de los dos prestadores ('.$c->dato('reparto', '50 % a cada uno').'); factura quien recibe cada pago. Cambios de cuenta: solo por correo de '.config('cometax.buzon').', nunca por WhatsApp.'
                     : 'Si la cuenta cambia, se informa solo por correo desde '.config('cometax.buzon').' con copia a los dos prestadores. Cambios por WhatsApp o llamada no son válidos.';
                 $pdf->Cell($notaPago[3], $notaPago[4], $nota, 0, 0, 'L', false, '', 1);
                 $pdf->SetTextColor(0, 0, 0);

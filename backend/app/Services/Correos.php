@@ -249,7 +249,7 @@ class Correos
     public function datosDePago(Contract $c, string $clabe, string $banco): bool
     {
         $cobra = $c->dato('cobra') === 'ambos'
-            ? implode(' y ', config('cometax.prestadores')).' ('.$c->dato('reparto', '50 % a cada uno').')'
+            ? implode(' y ', config('cometax.prestadores')).' ('.$c->dato('reparto', '50 % a cada uno').'; factura quien recibe cada pago)'
             : (config('cometax.prestadores')[$c->dato('cobra')] ?? null);
 
         return $this->enviar($this->correosCliente($c->client, $c->signer_email), new CorreoCometax(

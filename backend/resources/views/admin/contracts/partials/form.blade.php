@@ -61,18 +61,20 @@
         <div><label class="lbl">Recibe los pagos y factura</label>
           <select name="data[cobra]" class="inp" required data-cobra>
             @foreach (config('cometax.prestadores') as $v => $n)<option value="{{ $v }}" @selected($o('cobra') === $v)>{{ $n }}</option>@endforeach
-            <option value="ambos" @selected($o('cobra') === 'ambos')>Ambos (cada pago se divide)</option>
+            <option value="ambos" @selected($o('cobra') === 'ambos')>Ambos (dividido o a cualquiera de las dos cuentas)</option>
           </select></div>
         <div><label class="lbl">Método</label><select name="data[metodo]" class="inp" required data-metodo><option value="transferencia" @selected($o('metodo') === 'transferencia')>Transferencia</option><option value="efectivo" @selected($o('metodo') === 'efectivo')>Efectivo contra recibo</option><option value="otro" @selected($o('metodo') === 'otro')>Otro</option></select></div>
         <div data-una-cuenta><label class="lbl">CLABE</label><input name="data[pago_clabe]" value="{{ $o('pago_clabe') }}" class="inp font-mono" maxlength="18" inputmode="numeric" placeholder="Vacía = se notifica por correo" data-clabe></div>
         <div data-una-cuenta><label class="lbl">Banco y titular</label><input name="data[pago_banco]" value="{{ $o('pago_banco') }}" class="inp" data-banco></div>
         <div data-ambos class="hidden sm:col-span-2 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-sm">
-          <p class="lbl">Cuentas (cada quien factura su parte)</p>
+          <p class="lbl">Cuentas · factura quien recibe cada pago</p>
           @foreach (config('cometax.prestadores') as $k => $n)
             <p class="mt-1 text-zinc-300">{{ $n }} · <span class="font-mono">{{ $cuentas[$k]['clabe'] ?: 'sin CLABE configurada' }}</span> {{ $cuentas[$k]['clabe'] ? '· '.config('cometax.cuentas.'.$k.'.banco') : '' }}</p>
           @endforeach
         </div>
-        <div data-ambos class="hidden"><label class="lbl">Cómo se divide cada pago</label><input name="data[reparto]" value="{{ $o('reparto', '50 % a cada uno') }}" class="inp" maxlength="60"></div>
+        <div data-ambos class="hidden"><label class="lbl">Cómo se reparte cada pago</label><input name="data[reparto]" value="{{ $o('reparto', '50 % a cada uno') }}" class="inp" maxlength="60" list="repartos">
+          <datalist id="repartos"><option value="50 % a cada uno"><option value="100 % a cualquiera de las dos cuentas"><option value="60 % Joseph y 40 % José Ángel"></datalist>
+          <p class="hint">Ej. «100 % a cualquiera de las dos cuentas». La factura la emite quien reciba el pago.</p></div>
         <p class="sm:col-span-3 text-xs text-zinc-500">
           La CLABE se llena sola con la cuenta de quien cobra. Cámbiala solo si este cliente paga a una cuenta distinta; si la borras, el contrato dirá que se notifica por correo. El contrato aclara que los cambios de cuenta solo valen por correo de {{ config('cometax.buzon') }}.
         </p>

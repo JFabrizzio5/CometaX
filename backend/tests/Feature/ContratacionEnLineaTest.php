@@ -430,7 +430,7 @@ class ContratacionEnLineaTest extends TestCase
 
         // El formulario trae las cuentas para llenar la CLABE al elegir quién cobra.
         $this->actingAs($this->staff, 'consultant')->get(route('admin.contracts.create', ['tipo' => 'contrato']))
-            ->assertSee('000000000000000022')->assertSee('Ambos (cada pago se divide)');
+            ->assertSee('000000000000000022')->assertSee('Ambos (dividido o a cualquiera de las dos cuentas)');
     }
 
     public function test_qr_del_contrato_completo_y_expediente(): void
