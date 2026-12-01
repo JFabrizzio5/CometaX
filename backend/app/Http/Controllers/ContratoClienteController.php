@@ -139,6 +139,7 @@ class ContratoClienteController extends Controller
                 : 'La clave de elector tiene 18 caracteres: 6 letras, 8 números, H o M y 3 números (viene en el frente de tu INE).',
             'required' => 'Falta este dato: :attribute.',
             'required_if' => 'Falta este dato: :attribute.',
+            'email' => 'Escribe un correo válido en «:attribute».',
         ], $this->nombres());
 
         // Lo que CometaX ya pactó no lo cambia el cliente.

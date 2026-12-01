@@ -134,18 +134,26 @@
             <div><label class="lbl">RFC</label><input name="cli_rfc" value="{{ $d('cli_rfc') }}" class="inp uppercase" maxlength="13" required></div>
             <div class="sm:col-span-3"><label class="lbl">Domicilio</label><input name="cli_domicilio" value="{{ $d('cli_domicilio') }}" class="inp" placeholder="Calle, número, colonia, C.P., alcaldía o municipio, estado" required></div>
             <div><label class="lbl">Quién firma</label><input name="cli_firmante" value="{{ $d('cli_firmante', auth()->user()->name) }}" class="inp" required></div>
-            <div><label class="lbl">Cargo</label><input name="cli_cargo" value="{{ $d('cli_cargo') }}" class="inp" placeholder="Director general, dueño…" required></div>
+            <div class="sm:col-span-2"><label class="lbl">Cargo</label><input name="cli_cargo" value="{{ $d('cli_cargo') }}" class="inp" placeholder="Director general, dueño…" required></div>
+          </div>
+
+          {{-- Identificación: tipo y número en dos campos visibles; la clave se valida al escribir. --}}
+          <div class="grid gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:grid-cols-3">
             <div>
-              <label class="lbl">Identificación de quien firma</label>
-              <div class="mt-2 flex gap-2">
-                <select name="cli_id_tipo" class="inp !mt-0 w-32 shrink-0">
-                  <option value="ine" @selected($d('cli_id_tipo', 'ine') === 'ine')>INE</option>
-                  <option value="pasaporte" @selected($d('cli_id_tipo') === 'pasaporte')>Pasaporte</option>
-                </select>
-                <input name="cli_id_numero" value="{{ $d('cli_id_numero') }}" class="inp !mt-0 uppercase" maxlength="20" placeholder="Clave de elector" required>
-              </div>
-              <p class="hint">INE: la <b>clave de elector</b> (18 caracteres, viene en el frente). No subes la credencial aquí: la mandas por correo al firmar.</p>
+              <label class="lbl" for="cli_id_tipo">Identificación de quien firma</label>
+              <select id="cli_id_tipo" name="cli_id_tipo" class="inp">
+                <option value="ine" @selected($d('cli_id_tipo', 'ine') === 'ine')>INE</option>
+                <option value="pasaporte" @selected($d('cli_id_tipo') === 'pasaporte')>Pasaporte</option>
+              </select>
             </div>
+            <div class="sm:col-span-2">
+              <label class="lbl" for="cli_id_numero" data-id-etiqueta>Clave de elector</label>
+              <input id="cli_id_numero" name="cli_id_numero" value="{{ $d('cli_id_numero') }}" class="inp font-mono uppercase tracking-wider"
+                     maxlength="18" autocomplete="off" spellcheck="false" required placeholder="Ej. ABCDEF01020304H500">
+              <p class="hint" data-id-ayuda>18 caracteres: 6 letras, 8 números, H o M y 3 números. Viene en el frente de tu INE, junto a «CLAVE DE ELECTOR».</p>
+              <p class="mt-1 text-xs" data-id-estado></p>
+            </div>
+            <p class="sm:col-span-3 text-xs text-zinc-500">No subes la credencial aquí: al firmar te pedimos mandarla por correo con el folio del contrato.</p>
           </div>
           <div data-si="cli_tipo=moral" class="grid gap-4 sm:grid-cols-4 rounded-xl border border-white/10 p-4">
             <p class="sm:col-span-4 text-xs text-zinc-400">Solo empresa: datos del acta constitutiva y del poder de quien firma.</p>
@@ -491,6 +499,31 @@
   }
   document.addEventListener('change', pintar);
   pintar();
+})();
+
+// Identificación: formato según el tipo y aviso mientras se escribe.
+(function () {
+  const tipo = document.getElementById('cli_id_tipo'), num = document.getElementById('cli_id_numero');
+  if (!tipo || !num) return;
+  const etiqueta = document.querySelector('[data-id-etiqueta]'), ayuda = document.querySelector('[data-id-ayuda]'), estado = document.querySelector('[data-id-estado]');
+  const reglas = {
+    ine: { re: /^[A-Z]{6}\d{8}[HMX]\d{3}$/, max: 18, etiqueta: 'Clave de elector', ph: 'Ej. ABCDEF01020304H500',
+           ayuda: '18 caracteres: 6 letras, 8 números, H o M y 3 números. Viene en el frente de tu INE, junto a «CLAVE DE ELECTOR».' },
+    pasaporte: { re: /^[A-Z0-9]{6,12}$/, max: 12, etiqueta: 'Número de pasaporte', ph: 'Ej. G12345678', ayuda: 'El número que viene en la hoja de datos de tu pasaporte.' },
+  };
+  function pintar() {
+    const r = reglas[tipo.value];
+    etiqueta.textContent = r.etiqueta; ayuda.textContent = r.ayuda; num.placeholder = r.ph; num.maxLength = r.max;
+    num.value = num.value.toUpperCase().replace(/\s+/g, '');
+    const v = num.value;
+    const ok = r.re.test(v);
+    num.setCustomValidity(v && !ok ? (tipo.value === 'ine' ? 'La clave de elector no tiene el formato correcto.' : 'El número de pasaporte no tiene el formato correcto.') : '');
+    num.classList.toggle('!border-red-400', !!v && !ok);
+    num.classList.toggle('!border-emerald-400', ok);
+    estado.textContent = !v ? '' : ok ? '✓ Formato correcto' : (tipo.value === 'ine' ? `Llevas ${v.length} de 18 caracteres.` : 'Solo letras y números, de 6 a 12.');
+    estado.className = 'mt-1 text-xs ' + (ok ? 'text-emerald-300' : 'text-amber-300');
+  }
+  tipo.addEventListener('change', pintar); num.addEventListener('input', pintar); pintar();
 })();
 
 // Firma con mouse, trackpad o dedo.

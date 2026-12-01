@@ -108,7 +108,7 @@
       @endif
       @if ($errors->any())
         <div class="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-          <p class="font-medium">Revisa esto:</p>
+          <p class="font-medium">Hay datos por corregir; están marcados en rojo abajo:</p>
           <ul class="mt-1 list-disc pl-4 space-y-1">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
         </div>
       @endif

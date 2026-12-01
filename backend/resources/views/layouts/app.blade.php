@@ -67,6 +67,46 @@
     @yield('content')
   </div>
 
+  @if ($errors->any())
+  <script>
+  // Errores del servidor marcados en su propio campo: borde rojo, mensaje debajo
+  // y la página baja al primero. La lista de arriba solo resume.
+  document.addEventListener('DOMContentLoaded', function () {
+    const errores = @json($errors->messages());
+    let primero = null;
+    const buscar = function (llave) {
+      const p = llave.split('.');
+      const nombres = [p[0] + p.slice(1).map(function (x) { return '[' + x + ']'; }).join(''), p[0] + '[]', p[0]];
+      for (const n of nombres) { const el = document.querySelector('[name="' + n + '"]'); if (el) return el; }
+      return null;
+    };
+    Object.keys(errores).forEach(function (llave) {
+      const el = buscar(llave);
+      if (!el || el.type === 'hidden') return;
+      const grupo = (el.type === 'radio' || el.type === 'checkbox') ? (el.closest('.grid') || el.closest('label') || el.parentElement) : el;
+      grupo.style.outline = '2px solid #f87171'; grupo.style.outlineOffset = '3px'; grupo.style.borderRadius = grupo.style.borderRadius || '12px';
+      const msg = document.createElement('p');
+      msg.textContent = errores[llave][0];
+      msg.style.cssText = 'color:#fca5a5;font-size:12px;margin-top:6px;';
+      msg.setAttribute('data-error-campo', '');
+      grupo.insertAdjacentElement('afterend', msg);
+      const limpiar = function () { grupo.style.outline = ''; msg.remove(); };
+      (grupo.matches('input,select,textarea') ? [grupo] : grupo.querySelectorAll('input,select,textarea')).forEach(function (c) {
+        c.addEventListener('input', limpiar, { once: true }); c.addEventListener('change', limpiar, { once: true });
+      });
+      if (!primero) primero = el;
+    });
+    if (primero) {
+      const details = primero.closest('details'); if (details) details.open = true;
+      setTimeout(function () {
+        primero.scrollIntoView({ block: 'center', behavior: 'instant' });
+        if (primero.type !== 'radio' && primero.type !== 'checkbox') primero.focus({ preventScroll: true });
+      }, 50);
+    }
+  });
+  </script>
+  @endif
+
   <script>
   // Un formulario se envía una sola vez: al primer envío se desactivan sus botones.
   // Evita el doble clic que repetía acciones (y daba 403 al aprobar una solicitud).
