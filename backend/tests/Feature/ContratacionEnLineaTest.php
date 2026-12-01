@@ -759,7 +759,9 @@ class ContratacionEnLineaTest extends TestCase
         $c = Contract::firstOrFail();
         $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente())->assertSessionHasNoErrors();
         $this->leerDocumento($user, $c);
-        $this->actingAs($user, 'web')->get(route('client.contracts.show', [$c, 'paso' => 'firmar']))->assertSee('Agregar un testigo');
+        $this->actingAs($user, 'web')->get(route('client.contracts.show', [$c, 'paso' => 'firmar']))->assertSee('Agregar un testigo')
+            ->assertSee('He leído el contrato '.$c->folio.', acepto los Términos y condiciones', false)->assertSee('textualmente');
+        Mail::assertSent(CorreoCometax::class, fn ($m) => str_contains($m->asunto, 'listo para firmar') && str_contains(implode("\n", $m->lineas), 'envío mi identificación vigente'));
         $this->actingAs($user, 'web')->postJson(route('client.contracts.code', $c))->assertOk();
         $base = ['metodo' => 'trazo', 'firma_png' => $this->firmaPng(), 'acepto_leer' => 1, 'acepto_firma' => 1, 'codigo' => $this->codigoEnviado(), 'con_testigo' => 1];
 

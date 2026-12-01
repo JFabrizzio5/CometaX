@@ -209,6 +209,21 @@ class Contract extends Model
         return $this->dato('_token_verificacion');
     }
 
+    /**
+     * Frase que el cliente escribe textualmente en el correo con el que manda su INE:
+     * deja por escrito, desde su correo, que leyó el contrato, acepta los términos y
+     * entrega su identificación para este folio.
+     */
+    public function fraseIne(): string
+    {
+        $t = $this->termsVersion ?? TermsVersion::current();
+
+        return "He leído el contrato {$this->folio}, acepto los Términos y condiciones"
+            .($t ? " v{$t->version}" : '')
+            ." y envío mi identificación vigente para la contratación del servicio ligado al contrato {$this->folio}"
+            .' con '.implode(' y ', config('cometax.prestadores')).' (CometaX).';
+    }
+
     public function urlVerificacion(): string
     {
         return route('verify.contract', ['folio' => $this->folio, 't' => $this->tokenVerificacion()]);
