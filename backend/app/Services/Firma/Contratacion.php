@@ -29,7 +29,7 @@ class Contratacion
         'cli_tipo', 'cli_nombre', 'cli_rfc', 'cli_domicilio', 'cli_firmante', 'cli_cargo', 'cli_id', 'cli_id_tipo', 'cli_id_numero',
         'cli_escritura', 'cli_escritura_fecha', 'cli_notario', 'cli_poder', 'cli_correo', 'cli_emergencia',
         'contrata', 'plan', 'modalidad', 'pago', 'plan_inicio', 'plan_dia_pago', 'plan_adelantadas', 'extra_servicio',
-        'factura', 'fac_regimen', 'fac_cp', 'fac_uso', 'fac_correo', 'portafolio', 'jurisdiccion',
+        'factura', 'fac_regimen', 'fac_cp', 'fac_uso', 'fac_correo', 'portafolio',
         'priv_nombre', 'priv_correo', 'priv_whatsapp', 'sensibles',
     ];
 

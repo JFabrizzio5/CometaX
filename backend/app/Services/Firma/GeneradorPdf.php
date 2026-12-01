@@ -370,6 +370,7 @@ class GeneradorPdf
         }
 
         $v['contrato_num'] = $c->folio;
+        $v['jurisdiccion'] = config('cometax.jurisdiccion'); // fijo en todo contrato, sin importar lo guardado
         $v['fecha_firma'] = $c->signed_at ? $c->signed_at->timezone('America/Mexico_City')->format('d/m/Y') : '';
         if (filled($d['plan_mensualidad'] ?? null)) {
             $v['plan_mensualidad'] = '$'.number_format((float) $d['plan_mensualidad'], 2).' '.($d['moneda'] ?? 'MXN');

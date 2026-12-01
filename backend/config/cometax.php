@@ -51,6 +51,9 @@ return [
         'p_domicilio' => env('COMETAX_DOMICILIO', ''),
     ],
 
+    // Tribunales competentes del contrato: fijo, el cliente no lo elige ni lo cambia.
+    'jurisdiccion' => 'Ciudad de México',
+
     // Mensualidad con IVA incluido: [precio congelado 6 meses, mes a mes].
     'planes' => [
         'essential' => ['nombre' => 'Essential', 'congelado' => 20000, 'mesames' => 23500],

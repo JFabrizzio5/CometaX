@@ -115,7 +115,6 @@ class ContratoClienteController extends Controller
             'fac_uso' => [Rule::requiredIf($factura), 'nullable', 'string', 'max:100'],
             'fac_correo' => [Rule::requiredIf($factura), 'nullable', 'email', 'max:150'],
             'portafolio' => ['required', Rule::in(['si', 'no'])],
-            'jurisdiccion' => ['nullable', 'string', 'max:100'],
             'priv_nombre' => ['required', 'string', 'max:150'],
             'priv_correo' => ['required', 'email', 'max:150'],
             'priv_whatsapp' => ['nullable', 'string', 'max:30'],
@@ -161,6 +160,8 @@ class ContratoClienteController extends Controller
             unset($datos[$k]);
         }
         $datos['cli_rfc'] = mb_strtoupper($datos['cli_rfc']);
+        // Tribunales: fijos, se ignore lo que venga en la petición.
+        $datos['jurisdiccion'] = config('cometax.jurisdiccion');
         $datos['_omitio_anexos'] = $plan && $request->boolean('omitir_anexos');
         unset($datos['omitir_anexos']);
         if ($datos['_omitio_anexos']) {

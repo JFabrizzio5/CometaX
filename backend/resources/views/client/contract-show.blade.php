@@ -323,7 +323,10 @@
               <label class="opt"><input type="radio" name="portafolio" value="no" class="accent-violet-500" @checked($d('portafolio') === 'no')> No</label>
             </div>
           </div>
-          <div class="sm:w-1/2"><label class="lbl">Tribunales competentes (ciudad)</label><input name="jurisdiccion" value="{{ $d('jurisdiccion') }}" class="inp" placeholder="Si lo dejas vacío: Ciudad de México"></div>
+          <div class="sm:w-1/2">
+            <span class="lbl">Tribunales competentes</span>
+            <p class="mt-2 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-2.5 text-sm text-zinc-300">{{ config('cometax.jurisdiccion') }} <span class="text-xs text-zinc-500">· fijo en todos los contratos</span></p>
+          </div>
         </section>
 
         <div class="flex flex-wrap items-center justify-end gap-3">

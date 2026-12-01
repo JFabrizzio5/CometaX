@@ -479,6 +479,20 @@ class ContratacionEnLineaTest extends TestCase
         $this->assertSame('T', $c->fresh()->dato('d1_autoriza'));
     }
 
+    public function test_los_tribunales_son_cdmx_y_el_cliente_no_los_cambia(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $this->subirPlantilla();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
+            'data' => ['cobra' => 'joseph', 'metodo' => 'efectivo', 'anexo_f' => 'no'],
+        ]);
+        $c = Contract::firstOrFail();
+        $this->actingAs($user, 'web')->get(route('client.contracts.show', [$c, 'paso' => 'datos']))->assertDontSee('name="jurisdiccion"', false);
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), ['jurisdiccion' => 'Monterrey'] + $this->datosCliente())->assertSessionHasNoErrors();
+        $this->assertSame('Ciudad de México', $c->fresh()->dato('jurisdiccion'));
+    }
+
     public function test_qr_del_contrato_completo_y_expediente(): void
     {
         [$client, $user] = $this->clienteConAdmin();
