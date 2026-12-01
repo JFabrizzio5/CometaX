@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -56,6 +57,17 @@ class Contratacion
                 if (($data['metodo'] ?? '') === 'transferencia' && empty($data['pago_clabe']) && ! empty($cuenta['clabe'])) {
                     $data['pago_clabe'] = $cuenta['clabe'];
                     $data['pago_banco'] = $data['pago_banco'] ?? $cuenta['banco'].' · '.config('cometax.prestadores.'.$data['cobra']);
+                }
+                // Ambos: cada pago se divide; las dos cuentas configuradas, cada quien factura su parte.
+                if (($data['cobra'] ?? '') === 'ambos') {
+                    $data['reparto'] = $data['reparto'] ?? '50 % a cada uno';
+                    unset($data['pago_clabe'], $data['pago_banco']);
+                    $todas = collect(config('cometax.cuentas'))->filter(fn ($c) => $c['clabe']);
+                    if (($data['metodo'] ?? '') === 'transferencia' && $todas->count() === 2) {
+                        $data['_cuentas'] = $todas->map(fn ($c, $k) => ['titular' => config('cometax.prestadores.'.$k), 'clabe' => $c['clabe'], 'banco' => $c['banco']])->values()->all();
+                        $data['pago_clabe'] = $todas->pluck('clabe')->implode(' / ');
+                        $data['pago_banco'] = $todas->map(fn ($c, $k) => $c['banco'].' · '.Str::of(config('cometax.prestadores.'.$k))->before(' '))->implode(' / ');
+                    }
                 }
             }
 

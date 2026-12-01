@@ -248,7 +248,9 @@ class Correos
     /** Datos para pagar por transferencia: siempre desde el buzón oficial y con copia a los dos. */
     public function datosDePago(Contract $c, string $clabe, string $banco): bool
     {
-        $cobra = config('cometax.prestadores')[$c->dato('cobra')] ?? null;
+        $cobra = $c->dato('cobra') === 'ambos'
+            ? implode(' y ', config('cometax.prestadores')).' ('.$c->dato('reparto', '50 % a cada uno').')'
+            : (config('cometax.prestadores')[$c->dato('cobra')] ?? null);
 
         return $this->enviar($this->correosCliente($c->client, $c->signer_email), new CorreoCometax(
             "{$c->folio}: datos para tus pagos por transferencia",

@@ -163,7 +163,8 @@ class ContratoAdminController extends Controller
             'data.plan_diagnostico' => ['nullable', 'string', 'max:60'],
             'data.extra_servicio' => ['nullable', 'string', 'max:200'],
             'data.extra_precio' => ['nullable', 'numeric', 'min:0'],
-            'data.cobra' => ['required', Rule::in(['joseph', 'jose'])],
+            'data.cobra' => ['required', Rule::in(['joseph', 'jose', 'ambos'])],
+            'data.reparto' => ['nullable', 'string', 'max:60'],
             'data.metodo' => ['required', Rule::in(['transferencia', 'efectivo', 'otro'])],
             // Si aún no hay cuenta fija, se deja vacía: el contrato dice que se notifica por correo de
             // contact@ tras la firma (botón «Enviar datos de pago» del expediente).

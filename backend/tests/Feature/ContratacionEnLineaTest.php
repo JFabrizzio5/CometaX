@@ -411,6 +411,28 @@ class ContratacionEnLineaTest extends TestCase
         $this->assertSame(1, $c->events()->where('event', 'ine_del_cliente_recibida_por_correo')->count());
     }
 
+    public function test_ambos_cobran_con_reparto_y_las_dos_cuentas(): void
+    {
+        config(['cometax.cuentas' => [
+            'joseph' => ['clabe' => '000000000000000011', 'banco' => 'Banco A'],
+            'jose' => ['clabe' => '000000000000000022', 'banco' => 'Banco B'],
+        ]]);
+        [$client] = $this->clienteConAdmin();
+        $this->subirPlantilla();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'contrato',
+            'data' => ['cobra' => 'ambos', 'reparto' => '60 % Joseph y 40 % José Ángel', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
+        ])->assertSessionHasNoErrors();
+        $c = Contract::firstOrFail();
+        $this->assertSame('000000000000000011 / 000000000000000022', $c->dato('pago_clabe'));
+        $this->assertCount(2, $c->dato('_cuentas'));
+        $this->assertSame('60 % Joseph y 40 % José Ángel', $c->dato('reparto'));
+
+        // El formulario trae las cuentas para llenar la CLABE al elegir quién cobra.
+        $this->actingAs($this->staff, 'consultant')->get(route('admin.contracts.create', ['tipo' => 'contrato']))
+            ->assertSee('000000000000000022')->assertSee('Ambos (cada pago se divide)');
+    }
+
     public function test_qr_del_contrato_completo_y_expediente(): void
     {
         [$client, $user] = $this->clienteConAdmin();

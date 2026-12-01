@@ -143,7 +143,10 @@ class GeneradorPdf
                 $pdf->SetFont(self::FUENTE, 'I', 5.6);
                 $pdf->SetTextColor(90, 30, 30);
                 $pdf->SetXY($notaPago[1], $notaPago[2]);
-                $pdf->Cell($notaPago[3], $notaPago[4], 'Si la cuenta cambia, se informa solo por correo desde '.config('cometax.buzon').' con copia a los dos prestadores. Cambios por WhatsApp o llamada no son válidos.', 0, 0, 'L', false, '', 1);
+                $nota = $c->dato('cobra') === 'ambos'
+                    ? 'Pago dividido ('.$c->dato('reparto', '50 % a cada uno').'); cada uno factura su parte. Cambios de cuenta: solo por correo de '.config('cometax.buzon').', nunca por WhatsApp.'
+                    : 'Si la cuenta cambia, se informa solo por correo desde '.config('cometax.buzon').' con copia a los dos prestadores. Cambios por WhatsApp o llamada no son válidos.';
+                $pdf->Cell($notaPago[3], $notaPago[4], $nota, 0, 0, 'L', false, '', 1);
                 $pdf->SetTextColor(0, 0, 0);
             }
             $nombreBox = $layout['firma_cliente_nombre'] ?? null;
@@ -401,6 +404,11 @@ class GeneradorPdf
         if (($d['metodo'] ?? '') === 'transferencia' && blank($d['pago_clabe'] ?? null)) {
             $v['pago_clabe'] = 'Se notifica por correo tras la firma';
             $v['pago_banco'] = 'Solo por correo de contact@ (no WhatsApp)';
+        }
+
+        if (($d['cobra'] ?? '') === 'ambos') {
+            $v['cobra_joseph'] = true;
+            $v['cobra_jose'] = true;
         }
 
         $contrata = (string) ($d['contrata'] ?? '');

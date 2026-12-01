@@ -55,19 +55,48 @@
     <section class="card space-y-4">
       <h2 class="text-lg font-semibold">Pago y factura (bloque D)</h2>
       <div class="grid gap-3 sm:grid-cols-3">
-        <div><label class="lbl">Recibe los pagos y factura</label><select name="data[cobra]" class="inp" required>@foreach (config('cometax.prestadores') as $v => $n)<option value="{{ $v }}" @selected($o('cobra') === $v)>{{ $n }}</option>@endforeach</select></div>
-        <div><label class="lbl">Método</label><select name="data[metodo]" class="inp" required><option value="transferencia" @selected($o('metodo') === 'transferencia')>Transferencia</option><option value="efectivo" @selected($o('metodo') === 'efectivo')>Efectivo contra recibo</option><option value="otro" @selected($o('metodo') === 'otro')>Otro</option></select></div>
-        <div><label class="lbl">CLABE (opcional)</label><input name="data[pago_clabe]" value="{{ $o('pago_clabe') }}" class="inp" maxlength="18" inputmode="numeric" placeholder="Vacía = se notifica por correo"></div>
-        <div><label class="lbl">Banco y titular (opcional)</label><input name="data[pago_banco]" value="{{ $o('pago_banco') }}" class="inp"></div>
-        @php $cuentasListas = collect(config('cometax.cuentas'))->filter(fn ($c) => $c['clabe'])->keys(); @endphp
+        @php
+          $cuentas = collect(config('cometax.cuentas'))->map(fn ($c, $k) => ['clabe' => $c['clabe'], 'banco' => $c['clabe'] ? $c['banco'].' · '.config('cometax.prestadores.'.$k) : ''])->all();
+        @endphp
+        <div><label class="lbl">Recibe los pagos y factura</label>
+          <select name="data[cobra]" class="inp" required data-cobra>
+            @foreach (config('cometax.prestadores') as $v => $n)<option value="{{ $v }}" @selected($o('cobra') === $v)>{{ $n }}</option>@endforeach
+            <option value="ambos" @selected($o('cobra') === 'ambos')>Ambos (cada pago se divide)</option>
+          </select></div>
+        <div><label class="lbl">Método</label><select name="data[metodo]" class="inp" required data-metodo><option value="transferencia" @selected($o('metodo') === 'transferencia')>Transferencia</option><option value="efectivo" @selected($o('metodo') === 'efectivo')>Efectivo contra recibo</option><option value="otro" @selected($o('metodo') === 'otro')>Otro</option></select></div>
+        <div data-una-cuenta><label class="lbl">CLABE</label><input name="data[pago_clabe]" value="{{ $o('pago_clabe') }}" class="inp font-mono" maxlength="18" inputmode="numeric" placeholder="Vacía = se notifica por correo" data-clabe></div>
+        <div data-una-cuenta><label class="lbl">Banco y titular</label><input name="data[pago_banco]" value="{{ $o('pago_banco') }}" class="inp" data-banco></div>
+        <div data-ambos class="hidden sm:col-span-2 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-sm">
+          <p class="lbl">Cuentas (cada quien factura su parte)</p>
+          @foreach (config('cometax.prestadores') as $k => $n)
+            <p class="mt-1 text-zinc-300">{{ $n }} · <span class="font-mono">{{ $cuentas[$k]['clabe'] ?: 'sin CLABE configurada' }}</span> {{ $cuentas[$k]['clabe'] ? '· '.config('cometax.cuentas.'.$k.'.banco') : '' }}</p>
+          @endforeach
+        </div>
+        <div data-ambos class="hidden"><label class="lbl">Cómo se divide cada pago</label><input name="data[reparto]" value="{{ $o('reparto', '50 % a cada uno') }}" class="inp" maxlength="60"></div>
         <p class="sm:col-span-3 text-xs text-zinc-500">
-          @if ($cuentasListas->isNotEmpty())
-            Déjala vacía y se usa la cuenta configurada de quien cobra ({{ $cuentasListas->map(fn ($k) => config('cometax.prestadores.'.$k).' · termina en '.substr(config('cometax.cuentas.'.$k.'.clabe'), -4))->implode('; ') }}).
-          @else
-            Aún no hay cuentas configuradas: si la dejas vacía, el contrato dirá que se notifica por correo después de la firma.
-          @endif
-          Escribe otra solo si este cliente paga a una cuenta distinta. El contrato aclara que los cambios de cuenta solo valen por correo de {{ config('cometax.buzon') }}.
+          La CLABE se llena sola con la cuenta de quien cobra. Cámbiala solo si este cliente paga a una cuenta distinta; si la borras, el contrato dirá que se notifica por correo. El contrato aclara que los cambios de cuenta solo valen por correo de {{ config('cometax.buzon') }}.
         </p>
+        <script>
+        (function () {
+          const cuentas = @json($cuentas);
+          const cobra = document.querySelector('[data-cobra]'), clabe = document.querySelector('[data-clabe]'), banco = document.querySelector('[data-banco]');
+          let previa = cuentas[cobra.value] || null;
+          function pintar(inicio) {
+            const ambos = cobra.value === 'ambos';
+            document.querySelectorAll('[data-ambos]').forEach(e => e.classList.toggle('hidden', !ambos));
+            document.querySelectorAll('[data-una-cuenta]').forEach(e => e.classList.toggle('hidden', ambos));
+            if (ambos) { clabe.value = ''; banco.value = ''; previa = null; return; }
+            const c = cuentas[cobra.value];
+            // Solo reemplaza si estaba vacía o tenía la cuenta del otro prestador (no pisa una cuenta escrita a mano).
+            if (c && c.clabe && (inicio ? !clabe.value : (!clabe.value || (previa && clabe.value === previa.clabe)))) {
+              clabe.value = c.clabe; banco.value = c.banco;
+            }
+            previa = c;
+          }
+          cobra.addEventListener('change', () => pintar(false));
+          pintar(true);
+        })();
+        </script>
         <div><label class="lbl">Otro método (cuál)</label><input name="data[pago_otro]" value="{{ $o('pago_otro') }}" class="inp"></div>
         <div><label class="lbl">Condiciones particulares</label><select name="data[anexo_f]" class="inp"><option value="no">No aplica</option><option value="si" @selected($o('anexo_f') === 'si')>Sí, Anexo F</option></select></div>
         <div class="sm:col-span-3"><label class="lbl">Anexo F · condiciones particulares</label><textarea name="data[condiciones_particulares]" rows="3" class="inp">{{ $o('condiciones_particulares') }}</textarea></div>
