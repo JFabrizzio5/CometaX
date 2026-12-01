@@ -25,6 +25,16 @@
     </ol>
     @if ($p['siguiente'] && ! in_array($contract->status, ['cancelado', 'borrador'], true))
       <p class="mt-4 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-sm">Falta: <b>{{ mb_strtolower($p['siguiente']['etiqueta']) }}</b></p>
+      @if ($admin && $p['siguiente']['clave'] === 'ine' && $contract->status === 'firmado')
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <form method="POST" action="{{ route('admin.contracts.id-received', $contract) }}" onsubmit="return confirm('¿Ya llegó a {{ config('cometax.buzon') }} la INE de {{ $contract->signer_name }} con la leyenda del folio {{ $contract->folio }}?')">@csrf
+            <button class="btn-violet h-10">✓ Ya recibí su INE por correo</button>
+          </form>
+          <span class="text-xs text-zinc-500">Compara la clave: <b class="text-zinc-300">{{ $contract->dato('cli_id', '—') }}</b></span>
+        </div>
+      @elseif ($admin && $p['siguiente']['clave'] === 'aceptado' && $contract->status === 'firmado')
+        <a href="#aceptar" class="btn-violet mt-3 h-10">Aceptar contrato ↓</a>
+      @endif
       @if ($admin)
         @php $tipo = in_array($p['siguiente']['clave'], ['ine'], true) ? 'ine' : (in_array($p['siguiente']['clave'], ['aceptado'], true) ? null : 'firma'); @endphp
         @if ($tipo)

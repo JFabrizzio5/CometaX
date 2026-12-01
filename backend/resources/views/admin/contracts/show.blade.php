@@ -70,14 +70,18 @@
           @if ($contract->signature_method === 'pdf')<li><b class="text-amber-200">Subió un PDF:</b> ábrelo y compáralo hoja por hoja contra el original enviado (mismas hojas, misma redacción, firma y rúbricas).</li>@endif
         </ul>
         <div class="mt-4 flex flex-wrap gap-3">
-          <form method="POST" action="{{ route('admin.contracts.accept', $contract) }}" class="w-full space-y-2">@csrf
+          <form id="aceptar" method="POST" action="{{ route('admin.contracts.accept', $contract) }}" class="w-full scroll-mt-24 space-y-2">@csrf
             <label class="flex items-start gap-2 text-sm text-zinc-300"><input type="checkbox" name="confirmo" value="1" class="mt-1 accent-violet-500"> Revisé los datos y la firma.</label>
             @if ($contract->isContract())
               @php
                 $asunto = 'Identificaciones de los prestadores · '.$contract->folio;
                 $cuerpo = "Hola {$contract->signer_name},\n\nTe compartimos copia de las INE de Joseph Fabrizzio Hernández González y José Ángel Soriano Aguilar para el contrato {$contract->folio} (Anexo H), con la leyenda «Copia exclusiva para el contrato CometaX núm. {$contract->folio}».\n\nSaludos,\nCometaX";
               @endphp
-              <label class="flex items-start gap-2 text-sm text-zinc-300"><input type="checkbox" name="ine_recibida" value="1" class="mt-1 accent-violet-500"> Recibí por correo la INE del cliente con la leyenda del folio y coincide con su clave.</label>
+              @if ($contract->events->contains('event', 'ine_del_cliente_recibida_por_correo'))
+                <p class="text-sm text-emerald-200">✓ INE del cliente recibida ({{ $contract->events->firstWhere('event', 'ine_del_cliente_recibida_por_correo')->actor_name }}).</p>
+              @else
+                <label class="flex items-start gap-2 text-sm text-zinc-300"><input type="checkbox" name="ine_recibida" value="1" class="mt-1 accent-violet-500"> Recibí por correo la INE del cliente con la leyenda del folio y coincide con su clave.</label>
+              @endif
               @if ($inePrestadoresCargadas)
                 <p class="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">Al aceptar, el correo al cliente lleva solo el ejemplar final, los términos (Anexo G) y el frente de sus INE con la leyenda de este folio (Anexo H).</p>
               @else

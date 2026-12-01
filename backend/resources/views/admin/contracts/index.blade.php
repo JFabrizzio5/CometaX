@@ -124,8 +124,8 @@
       <thead class="bg-white/[0.03] text-left font-mono text-[10px] uppercase tracking-widest text-zinc-500"><tr><th class="px-4 py-3">Folio</th><th class="px-4 py-3">Cliente</th><th class="px-4 py-3">Documento</th><th class="px-4 py-3">Estado</th><th class="px-4 py-3">Avance / vigencia</th><th class="px-4 py-3">Actualizado</th></tr></thead>
       <tbody class="divide-y divide-white/5">
         @forelse ($contracts as $c)
-          <tr class="hover:bg-white/[0.02]">
-            <td class="px-4 py-3"><a href="{{ route('admin.contracts.show', $c) }}" class="font-mono hover:underline">{{ $c->folio }}</a></td>
+          <tr class="cursor-pointer hover:bg-white/[0.04]" onclick="if (!event.target.closest('a,button')) location.href='{{ route('admin.contracts.show', $c) }}'">
+            <td class="px-4 py-3"><a href="{{ route('admin.contracts.show', $c) }}" class="font-mono text-violet-200 hover:underline">{{ $c->folio }}</a></td>
             <td class="px-4 py-3">{{ $c->client->name }}</td>
             <td class="px-4 py-3 text-zinc-400">{{ $c->kindLabel() }}</td>
             <td class="px-4 py-3">@include('partials.estado', ['estado' => $c->status, 'texto' => $c->statusLabel()])</td>
@@ -137,7 +137,15 @@
                 <div class="flex items-center gap-2"><div class="h-1.5 w-16 overflow-hidden rounded-full bg-white/10"><div class="h-full bg-violet-400" style="width: {{ $pr['porcentaje'] }}%"></div></div><span class="text-zinc-400">{{ $pr['porcentaje'] }} % · falta {{ mb_strtolower($pr['siguiente']['etiqueta'] ?? '') }}</span></div>
               @endif
             </td>
-            <td class="px-4 py-3 text-xs text-zinc-500">{{ $c->updated_at->format('d/m/Y H:i') }}</td>
+            <td class="px-4 py-3 text-xs text-zinc-500">
+              {{ $c->updated_at->format('d/m/Y H:i') }}
+              @php $sig = $pr['siguiente']['clave'] ?? null; @endphp
+              @if ($c->status === 'firmado' && in_array($sig, ['ine', 'aceptado'], true))
+                <a href="{{ route('admin.contracts.show', $c) }}{{ $sig === 'aceptado' ? '#aceptar' : '' }}" class="mt-1 block font-medium text-violet-300 underline">{{ $sig === 'ine' ? 'Marcar INE recibida →' : 'Aceptar →' }}</a>
+              @elseif ($c->status === 'borrador')
+                <a href="{{ route('admin.contracts.show', $c) }}" class="mt-1 block font-medium text-violet-300 underline">Enviar →</a>
+              @endif
+            </td>
           </tr>
         @empty
           <tr><td colspan="6" class="px-4 py-10 text-center text-zinc-500">Sin documentos.</td></tr>

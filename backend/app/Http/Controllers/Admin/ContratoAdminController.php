@@ -232,12 +232,13 @@ class ContratoAdminController extends Controller
 
     public function accept(Request $request, Contract $contract): RedirectResponse
     {
-        $pideIne = $contract->isContract();
+        // Si la INE ya se marcó como recibida con su botón, no se vuelve a pedir la casilla.
+        $pideIne = $contract->isContract() && ! $contract->events()->where('event', 'ine_del_cliente_recibida_por_correo')->exists();
         $inePrestadoresCargadas = collect(config('cometax.ine_prestadores'))->every(fn ($r) => Storage::disk('local')->exists($r));
         $request->validate([
             'confirmo' => ['accepted'],
             'ine_recibida' => [$pideIne ? 'accepted' : 'nullable'],
-            'ine_enviada' => [$pideIne && ! $inePrestadoresCargadas ? 'accepted' : 'nullable'],
+            'ine_enviada' => [$contract->isContract() && ! $inePrestadoresCargadas ? 'accepted' : 'nullable'],
         ], [
             'confirmo.accepted' => 'Confirma que revisaste datos y firma.',
             'ine_recibida.accepted' => 'Antes de aceptar, confirma que recibiste por correo la INE del cliente con la leyenda del folio.',
@@ -265,6 +266,20 @@ class ContratoAdminController extends Controller
         $this->flujo->rechazar($contract, auth('consultant')->user(), $data['motivo']);
 
         return back()->with('status', 'Le pedimos la corrección al cliente por correo.');
+    }
+
+    /** Paso propio: CometaX recibió por correo la INE del cliente (sin aceptar todavía). */
+    public function markIdReceived(Contract $contract, Bitacora $bitacora): RedirectResponse
+    {
+        abort_unless($contract->isContract() && $contract->status === 'firmado', 403, 'Solo aplica a un contrato firmado en revisión.');
+        if (! $contract->events()->where('event', 'ine_del_cliente_recibida_por_correo')->exists()) {
+            $bitacora->registrar($contract, 'ine_del_cliente_recibida_por_correo', auth('consultant')->user(), [
+                'buzon' => config('cometax.buzon'), 'identificacion' => $contract->dato('cli_id'),
+            ]);
+        }
+
+        return redirect()->to(route('admin.contracts.show', $contract).'#aceptar')
+            ->with('status', 'Listo: quedó registrado que recibiste su INE. El último paso es aceptar el contrato.');
     }
 
     /** Datos de pago por correo formal (con copia a los dos prestadores) y registro en la bitácora. */

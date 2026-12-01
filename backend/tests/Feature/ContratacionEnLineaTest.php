@@ -394,6 +394,23 @@ class ContratacionEnLineaTest extends TestCase
         $this->assertSame('Banco Prueba · José Ángel Soriano Aguilar', $c->dato('pago_banco'));
     }
 
+    public function test_marcar_ine_recibida_como_paso_y_luego_aceptar(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $c = $this->contratoFirmado($client, $user);
+        $this->assertSame('ine', $c->progreso()['siguiente']['clave']);
+
+        $this->actingAs($this->staff, 'consultant')->get(route('admin.contracts.show', $c))->assertSee('Ya recibí su INE por correo');
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.id-received', $c))->assertRedirect();
+        $this->assertSame('aceptado', $c->fresh()->progreso()['siguiente']['clave']);
+        $this->assertSame('Joseph', $c->events()->where('event', 'ine_del_cliente_recibida_por_correo')->first()->actor_name);
+
+        // Ya no pide la casilla de INE; solo revisar datos (y la de prestadores si no hay INE cargadas).
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.accept', $c), ['confirmo' => 1, 'ine_enviada' => 1])->assertSessionHasNoErrors();
+        $this->assertSame('vigente', $c->fresh()->status);
+        $this->assertSame(1, $c->events()->where('event', 'ine_del_cliente_recibida_por_correo')->count());
+    }
+
     public function test_qr_del_contrato_completo_y_expediente(): void
     {
         [$client, $user] = $this->clienteConAdmin();

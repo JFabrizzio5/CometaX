@@ -141,7 +141,7 @@ class Contratacion
         // Todo o nada: si el PDF final no se puede generar, no queda una aceptación a medias.
         [$final, $ultimo, $idsPrestadores] = DB::transaction(function () use ($c, $por, $request, $ine) {
             // Las INE no se guardan en el servidor: queda registrado que se intercambiaron por correo.
-            if (! empty($ine['ine_recibida'])) {
+            if (! empty($ine['ine_recibida']) && ! $c->events()->where('event', 'ine_del_cliente_recibida_por_correo')->exists()) {
                 $this->bitacora->registrar($c, 'ine_del_cliente_recibida_por_correo', $por, ['buzon' => config('cometax.buzon'), 'identificacion' => $c->dato('cli_id')]);
             }
             // Frente de las INE de los prestadores: si están cargadas se adjuntan solas al correo
