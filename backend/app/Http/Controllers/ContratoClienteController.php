@@ -120,18 +120,24 @@ class ContratoClienteController extends Controller
             'priv_whatsapp' => ['nullable', 'string', 'max:30'],
             'sensibles' => ['required', Rule::in(['si', 'no', 'nosabe'])],
         ];
+        $op = fn (string $campo) => Rule::in(array_map('strval', array_keys(config("cometax.opciones_anexos.{$campo}"))));
         foreach (range(1, 5) as $n) {
-            foreach (['nombre' => 120, 'puesto' => 80, 'correo' => 150, 'whatsapp' => 30, 'autoriza' => 10] as $k => $max) {
+            foreach (['nombre' => 120, 'puesto' => 80, 'correo' => 150, 'whatsapp' => 30] as $k => $max) {
                 $reglas["d{$n}_{$k}"] = ['nullable', 'string', 'max:'.$max];
             }
-            foreach (['proyecto' => 120, 'objetivo' => 250, 'prioridad' => 20, 'estado' => 40] as $k => $max) {
+            $reglas["d{$n}_autoriza"] = ['nullable', $op('autoriza')];
+            foreach (['proyecto' => 120, 'objetivo' => 250] as $k => $max) {
                 $reglas["i{$n}_{$k}"] = ['nullable', 'string', 'max:'.$max];
             }
+            $reglas["i{$n}_prioridad"] = ['nullable', $op('prioridad')];
+            $reglas["i{$n}_estado"] = ['nullable', $op('estado')];
         }
         foreach (range(1, 6) as $n) {
-            foreach (['nombre' => 80, 'funcion' => 150, 'tecnologia' => 80, 'hosting' => 80, 'entornos' => 10, 'criticidad' => 20] as $k => $max) {
+            foreach (['nombre' => 80, 'funcion' => 150, 'tecnologia' => 80, 'hosting' => 80] as $k => $max) {
                 $reglas["e{$n}_{$k}"] = ['nullable', 'string', 'max:'.$max];
             }
+            $reglas["e{$n}_entornos"] = ['nullable', $op('entornos')];
+            $reglas["e{$n}_criticidad"] = ['nullable', $op('criticidad')];
         }
 
         // Anexos D e I (solo con plan): al menos un contacto autorizado y un proyecto, salvo que
@@ -142,11 +148,9 @@ class ContratoClienteController extends Controller
             array_unshift($reglas[$k], Rule::requiredIf($pideAnexos));
         }
         $reglas['d1_correo'][] = 'email';
-        $reglas['d1_autoriza'][] = 'regex:/^[CPADT](\s*[,\/ ]?\s*[CPADT])*$/i';
 
         $datos = $request->validate($reglas, [
             'cli_rfc.regex' => 'El RFC no tiene un formato válido (12 caracteres para empresa, 13 para persona física).',
-            'd1_autoriza.regex' => 'Usa letras: C cambios, P pagos, A accesos, D datos, T todo (por ejemplo «T» o «C,P»).',
             'cli_id_numero.regex' => $request->input('cli_id_tipo') === 'pasaporte'
                 ? 'El número de pasaporte no tiene un formato válido.'
                 : 'La clave de elector tiene 18 caracteres: 6 letras, 8 números, H o M y 3 números (viene en el frente de tu INE).',
@@ -172,9 +176,7 @@ class ContratoClienteController extends Controller
                 }
             }
         }
-        if (! empty($datos['d1_autoriza'])) {
-            $datos['d1_autoriza'] = mb_strtoupper($datos['d1_autoriza']);
-        }
+
         // En el contrato la identificación va como «tipo y número».
         $datos['cli_id_numero'] = mb_strtoupper(preg_replace('/\s+/', '', $datos['cli_id_numero']));
         $datos['cli_id'] = $datos['cli_id_tipo'] === 'ine'

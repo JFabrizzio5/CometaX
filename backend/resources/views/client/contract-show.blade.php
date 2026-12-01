@@ -276,27 +276,27 @@
           </label>
           <div class="mt-6 space-y-6 overflow-x-auto" data-anexos>
             <div>
-              <p class="lbl">Contactos autorizados (Anexo D) · Autoriza: C cambios, P pagos, A accesos, D datos, T todo</p>
+              <p class="lbl">Contactos autorizados (Anexo D)</p>
               @foreach (range(1, 5) as $i)
                 <div class="mt-2 grid min-w-[640px] grid-cols-12 gap-2">
                   <input name="d{{ $i }}_nombre" value="{{ $d("d{$i}_nombre") }}" placeholder="Nombre{{ $i === 1 ? ' *' : '' }}" class="inp !mt-0 col-span-3" @if ($i === 1) data-obligatorio @endif>
-                  <input name="d{{ $i }}_puesto" value="{{ $d("d{$i}_puesto") }}" placeholder="Puesto" class="inp !mt-0 col-span-2">
+                  <input name="d{{ $i }}_puesto" value="{{ $d("d{$i}_puesto") }}" placeholder="Puesto" class="inp !mt-0 !pl-2.5 !pr-1 col-span-2">
                   <input name="d{{ $i }}_correo" value="{{ $d("d{$i}_correo") }}" placeholder="Correo{{ $i === 1 ? ' *' : '' }}" class="inp !mt-0 col-span-3" @if ($i === 1) data-obligatorio @endif>
-                  <input name="d{{ $i }}_whatsapp" value="{{ $d("d{$i}_whatsapp") }}" placeholder="WhatsApp" class="inp !mt-0 col-span-2">
-                  <input name="d{{ $i }}_autoriza" value="{{ $d("d{$i}_autoriza") }}" placeholder="C/P/A/D/T{{ $i === 1 ? ' *' : '' }}" class="inp !mt-0 col-span-2 uppercase" @if ($i === 1) data-obligatorio @endif>
+                  <input name="d{{ $i }}_whatsapp" value="{{ $d("d{$i}_whatsapp") }}" placeholder="WhatsApp" class="inp !mt-0 !pl-2.5 !pr-1 col-span-2">
+                  <select name="d{{ $i }}_autoriza" class="inp !mt-0 !pl-2.5 !pr-1 col-span-2" @if ($i === 1) data-obligatorio @endif><option value="">Autoriza{{ $i === 1 ? ' *' : '' }}</option>@foreach (config('cometax.opciones_anexos.autoriza') as $v => $t)<option value="{{ $v }}" @selected((string) $d("d{$i}_autoriza") === (string) $v)>{{ $t }}</option>@endforeach</select>
                 </div>
               @endforeach
             </div>
             <div>
-              <p class="lbl">Sistemas cubiertos (Anexo E) · Entornos: P producción, Q pruebas, D desarrollo · sin contraseñas</p>
+              <p class="lbl">Sistemas cubiertos (Anexo E) · sin contraseñas ni accesos</p>
               @foreach (range(1, 6) as $i)
                 <div class="mt-2 grid min-w-[640px] grid-cols-12 gap-2">
-                  <input name="e{{ $i }}_nombre" value="{{ $d("e{$i}_nombre") }}" placeholder="Sistema" class="inp !mt-0 col-span-2">
-                  <input name="e{{ $i }}_funcion" value="{{ $d("e{$i}_funcion") }}" placeholder="Qué hace" class="inp !mt-0 col-span-3">
-                  <input name="e{{ $i }}_tecnologia" value="{{ $d("e{$i}_tecnologia") }}" placeholder="Tecnología" class="inp !mt-0 col-span-2">
-                  <input name="e{{ $i }}_hosting" value="{{ $d("e{$i}_hosting") }}" placeholder="Dónde vive" class="inp !mt-0 col-span-2">
-                  <input name="e{{ $i }}_entornos" value="{{ $d("e{$i}_entornos") }}" placeholder="P+Q" class="inp !mt-0 col-span-1">
-                  <input name="e{{ $i }}_criticidad" value="{{ $d("e{$i}_criticidad") }}" placeholder="Importancia" class="inp !mt-0 col-span-2">
+                  <input name="e{{ $i }}_nombre" value="{{ $d("e{$i}_nombre") }}" placeholder="Sistema" class="inp !mt-0 !pl-2.5 !pr-1 col-span-2">
+                  <input name="e{{ $i }}_funcion" value="{{ $d("e{$i}_funcion") }}" placeholder="Qué hace" class="inp !mt-0 !pl-2.5 !pr-1 col-span-2">
+                  <input name="e{{ $i }}_tecnologia" value="{{ $d("e{$i}_tecnologia") }}" placeholder="Tecnología" class="inp !mt-0 !pl-2.5 !pr-1 col-span-2">
+                  <input name="e{{ $i }}_hosting" value="{{ $d("e{$i}_hosting") }}" placeholder="Dónde vive" class="inp !mt-0 !pl-2.5 !pr-1 col-span-2">
+                  <select name="e{{ $i }}_entornos" class="inp !mt-0 !pl-2.5 !pr-1 col-span-2" ><option value="">Entornos</option>@foreach (config('cometax.opciones_anexos.entornos') as $v => $t)<option value="{{ $v }}" @selected((string) $d("e{$i}_entornos") === (string) $v)>{{ $t }}</option>@endforeach</select>
+                  <select name="e{{ $i }}_criticidad" class="inp !mt-0 !pl-2.5 !pr-1 col-span-2" ><option value="">Importancia</option>@foreach (config('cometax.opciones_anexos.criticidad') as $v => $t)<option value="{{ $v }}" @selected((string) $d("e{$i}_criticidad") === (string) $v)>{{ $t }}</option>@endforeach</select>
                 </div>
               @endforeach
             </div>
@@ -306,8 +306,8 @@
                 <div class="mt-2 grid min-w-[640px] grid-cols-12 gap-2">
                   <input name="i{{ $i }}_proyecto" value="{{ $d("i{$i}_proyecto") }}" placeholder="Proyecto{{ $i === 1 ? ' *' : '' }}" class="inp !mt-0 col-span-3" @if ($i === 1) data-obligatorio @endif>
                   <input name="i{{ $i }}_objetivo" value="{{ $d("i{$i}_objetivo") }}" placeholder="Qué debe lograr{{ $i === 1 ? ' *' : '' }}" class="inp !mt-0 col-span-5" @if ($i === 1) data-obligatorio @endif>
-                  <input name="i{{ $i }}_prioridad" value="{{ $d("i{$i}_prioridad") }}" placeholder="Prioridad" class="inp !mt-0 col-span-2">
-                  <input name="i{{ $i }}_estado" value="{{ $d("i{$i}_estado") }}" placeholder="Nuevo / detenido" class="inp !mt-0 col-span-2">
+                  <select name="i{{ $i }}_prioridad" class="inp !mt-0 !pl-2.5 !pr-1 col-span-2" ><option value="">Prioridad</option>@foreach (config('cometax.opciones_anexos.prioridad') as $v => $t)<option value="{{ $v }}" @selected((string) $d("i{$i}_prioridad") === (string) $v)>{{ $t }}</option>@endforeach</select>
+                  <select name="i{{ $i }}_estado" class="inp !mt-0 !pl-2.5 !pr-1 col-span-2" ><option value="">Estado</option>@foreach (config('cometax.opciones_anexos.estado') as $v => $t)<option value="{{ $v }}" @selected((string) $d("i{$i}_estado") === (string) $v)>{{ $t }}</option>@endforeach</select>
                 </div>
               @endforeach
             </div>

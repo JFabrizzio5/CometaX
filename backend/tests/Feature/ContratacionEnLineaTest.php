@@ -94,7 +94,7 @@ class ContratacionEnLineaTest extends TestCase
             'cli_id_tipo' => 'ine', 'cli_id_numero' => 'abcdef01020304h500', 'cli_correo' => 'legal@acme.mx', 'contrata' => 'plan', 'plan' => 'growth',
             'modalidad' => 'congelado', 'pago' => 'prepago', 'plan_inicio' => '2027-01-01', 'plan_dia_pago' => 1,
             'factura' => 'no', 'portafolio' => 'no', 'priv_nombre' => 'Luis', 'priv_correo' => 'datos@acme.mx', 'sensibles' => 'no',
-            'd1_nombre' => 'Luis', 'd1_correo' => 'luis@acme.mx', 'd1_autoriza' => 't', 'i1_proyecto' => 'Portal', 'i1_objetivo' => 'Que vean sus pedidos',
+            'd1_nombre' => 'Luis', 'd1_correo' => 'luis@acme.mx', 'd1_autoriza' => 'T', 'i1_proyecto' => 'Portal', 'i1_objetivo' => 'Que vean sus pedidos',
         ];
     }
 
@@ -474,9 +474,12 @@ class ContratacionEnLineaTest extends TestCase
         $this->assertTrue($c->dato('_omitio_anexos'));
         $this->assertNull($c->dato('d2_nombre'));
 
-        // Con datos completos, «T» se guarda en mayúscula.
-        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente())->assertSessionHasNoErrors();
-        $this->assertSame('T', $c->fresh()->dato('d1_autoriza'));
+        // Opciones cerradas: valores fuera de la lista no pasan.
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), ['d1_autoriza' => 'cualquier cosa', 'e1_criticidad' => 'Urgentísima'] + $this->datosCliente())
+            ->assertSessionHasErrors(['d1_autoriza', 'e1_criticidad']);
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), ['e1_criticidad' => 'Alta', 'e1_entornos' => 'P+Q', 'i1_estado' => 'Con otro proveedor'] + $this->datosCliente())
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Alta', $c->fresh()->dato('e1_criticidad'));
     }
 
     public function test_los_tribunales_son_cdmx_y_el_cliente_no_los_cambia(): void

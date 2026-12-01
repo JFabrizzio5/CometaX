@@ -51,6 +51,18 @@ return [
         'p_domicilio' => env('COMETAX_DOMICILIO', ''),
     ],
 
+    // Opciones cerradas de los anexos D, E e I del contrato (valor => texto en el formulario).
+    'opciones_anexos' => [
+        'autoriza' => [
+            'T' => 'T · Todo', 'C' => 'C · Cambios y prioridades', 'P' => 'P · Pagos', 'A' => 'A · Accesos', 'D' => 'D · Datos e información',
+            'C,P' => 'C,P · Cambios y pagos', 'C,A' => 'C,A · Cambios y accesos', 'C,P,A' => 'C,P,A · Cambios, pagos y accesos',
+        ],
+        'entornos' => ['P' => 'P · Producción', 'P+Q' => 'P+Q · Producción y pruebas', 'P+Q+D' => 'P+Q+D · y desarrollo'],
+        'criticidad' => ['Alta' => 'Alta', 'Media' => 'Media', 'Baja' => 'Baja'],
+        'prioridad' => ['1' => '1', '2' => '2', '3' => '3', '4' => '4', '5' => '5'],
+        'estado' => ['Nuevo' => 'Nuevo', 'Con otro proveedor' => 'En curso con otro proveedor', 'Detenido' => 'Detenido'],
+    ],
+
     // Tribunales competentes del contrato: fijo, el cliente no lo elige ni lo cambia.
     'jurisdiccion' => 'Ciudad de México',
 
