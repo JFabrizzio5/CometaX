@@ -180,8 +180,20 @@ class ContratoAdminController extends Controller
 
     public function accept(Request $request, Contract $contract): RedirectResponse
     {
-        $request->validate(['confirmo' => ['accepted']], ['confirmo.accepted' => 'Confirma que revisaste datos, firma e identificación.']);
-        $this->flujo->aceptar($contract, auth('consultant')->user(), $request);
+        $pideIne = $contract->isContract();
+        $request->validate([
+            'confirmo' => ['accepted'],
+            'ine_recibida' => [$pideIne ? 'accepted' : 'nullable'],
+            'ine_enviada' => [$pideIne ? 'accepted' : 'nullable'],
+        ], [
+            'confirmo.accepted' => 'Confirma que revisaste datos y firma.',
+            'ine_recibida.accepted' => 'Antes de aceptar, confirma que recibiste por correo la INE del cliente con la leyenda del folio.',
+            'ine_enviada.accepted' => 'Antes de aceptar, envíale por correo copia de las INE de Joseph y José Ángel y confírmalo.',
+        ]);
+        $this->flujo->aceptar($contract, auth('consultant')->user(), $request, [
+            'ine_recibida' => $request->boolean('ine_recibida'),
+            'ine_enviada' => $request->boolean('ine_enviada'),
+        ]);
 
         return back()->with('status', 'Aceptado. Se generó el ejemplar final y se envió al cliente con copia al buzón.');
     }

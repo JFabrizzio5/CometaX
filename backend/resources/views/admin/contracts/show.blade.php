@@ -36,12 +36,25 @@
         <p class="font-medium text-sky-200">El cliente firmó. Revisa y acepta.</p>
         <ul class="mt-2 list-disc pl-5 text-sm text-zinc-400">
           <li>Que los datos de la carátula estén completos y correctos.</li>
-          <li>Que la identificación sea de quien firma ({{ $contract->signer_name }}) y esté vigente.</li>
+          @if ($contract->isContract())
+            <li>Que en {{ config('cometax.buzon') }} haya llegado la INE de {{ $contract->signer_name }} con el asunto «INE · {{ $contract->folio }}», vigente y con la leyenda del folio. Debe coincidir con la clave capturada: <b class="text-zinc-200">{{ $contract->dato('cli_id', '—') }}</b>.</li>
+          @endif
           @if ($contract->signature_method === 'pdf')<li><b class="text-amber-200">Subió un PDF:</b> ábrelo y compáralo hoja por hoja contra el original enviado (mismas hojas, misma redacción, firma y rúbricas).</li>@endif
         </ul>
         <div class="mt-4 flex flex-wrap gap-3">
-          <form method="POST" action="{{ route('admin.contracts.accept', $contract) }}" class="flex flex-wrap items-center gap-3">@csrf
-            <label class="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" name="confirmo" value="1" class="accent-violet-500"> Revisé datos, firma e identificación</label>
+          <form method="POST" action="{{ route('admin.contracts.accept', $contract) }}" class="w-full space-y-2">@csrf
+            <label class="flex items-start gap-2 text-sm text-zinc-300"><input type="checkbox" name="confirmo" value="1" class="mt-1 accent-violet-500"> Revisé los datos y la firma.</label>
+            @if ($contract->isContract())
+              @php
+                $asunto = 'Identificaciones de los prestadores · '.$contract->folio;
+                $cuerpo = "Hola {$contract->signer_name},\n\nTe compartimos copia de las INE de Joseph Fabrizzio Hernández González y José Ángel Soriano Aguilar para el contrato {$contract->folio} (Anexo H), con la leyenda «Copia exclusiva para el contrato CometaX núm. {$contract->folio}».\n\nSaludos,\nCometaX";
+              @endphp
+              <label class="flex items-start gap-2 text-sm text-zinc-300"><input type="checkbox" name="ine_recibida" value="1" class="mt-1 accent-violet-500"> Recibí por correo la INE del cliente con la leyenda del folio y coincide con su clave.</label>
+              <label class="flex items-start gap-2 text-sm text-zinc-300"><input type="checkbox" name="ine_enviada" value="1" class="mt-1 accent-violet-500">
+                <span>Le envié copia de nuestras INE (Joseph y José Ángel) con la leyenda del folio.
+                  <a class="text-violet-300 underline" href="mailto:{{ $contract->signer_email }}?cc={{ rawurlencode(config('cometax.buzon')) }}&subject={{ rawurlencode($asunto) }}&body={{ rawurlencode($cuerpo) }}">Abrir el correo ya escrito</a> (adjunta los archivos desde tu equipo).</span></label>
+              <p class="text-xs text-zinc-500">Las INE no se guardan en el servidor: el intercambio queda solo en el correo y como registro en la bitácora.</p>
+            @endif
             <button class="btn-violet">Aceptar en nombre de CometaX</button>
           </form>
         </div>

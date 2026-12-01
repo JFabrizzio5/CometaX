@@ -25,7 +25,7 @@ class Contratacion
 {
     /** Campos que llena el cliente en el contrato (el resto los pone CometaX). */
     public const CAMPOS_CLIENTE = [
-        'cli_tipo', 'cli_nombre', 'cli_rfc', 'cli_domicilio', 'cli_firmante', 'cli_cargo', 'cli_id',
+        'cli_tipo', 'cli_nombre', 'cli_rfc', 'cli_domicilio', 'cli_firmante', 'cli_cargo', 'cli_id', 'cli_id_tipo', 'cli_id_numero',
         'cli_escritura', 'cli_escritura_fecha', 'cli_notario', 'cli_poder', 'cli_correo', 'cli_emergencia',
         'contrata', 'plan', 'modalidad', 'pago', 'plan_inicio', 'plan_dia_pago', 'plan_adelantadas', 'extra_servicio',
         'factura', 'fac_regimen', 'fac_cp', 'fac_uso', 'fac_correo', 'portafolio', 'jurisdiccion',
@@ -108,14 +108,25 @@ class Contratacion
         ]);
     }
 
-    public function aceptar(Contract $c, Consultant $por, Request $request): void
+    /**
+     * @param  array{ine_recibida?: bool, ine_enviada?: bool}  $ine  confirmaciones del intercambio de INE por correo
+     */
+    public function aceptar(Contract $c, Consultant $por, Request $request, array $ine = []): void
     {
         if ($c->status !== 'firmado') {
             throw ValidationException::withMessages(['status' => 'Solo se acepta un documento firmado por el cliente.']);
         }
 
         // Todo o nada: si el PDF final no se puede generar, no queda una aceptación a medias.
-        [$final, $ultimo] = DB::transaction(function () use ($c, $por, $request) {
+        [$final, $ultimo] = DB::transaction(function () use ($c, $por, $request, $ine) {
+            // Las INE no se guardan en el servidor: queda registrado que se intercambiaron por correo.
+            if (! empty($ine['ine_recibida'])) {
+                $this->bitacora->registrar($c, 'ine_del_cliente_recibida_por_correo', $por, ['buzon' => config('cometax.buzon'), 'identificacion' => $c->dato('cli_id')]);
+            }
+            if (! empty($ine['ine_enviada'])) {
+                $this->bitacora->registrar($c, 'ine_de_prestadores_enviada_por_correo', $por, ['a' => $c->signer_email]);
+            }
+
             $c->fill(['accepted_at' => now(), 'accepted_by' => $por->id, 'accepted_ip' => $request->ip()])->save();
             $this->bitacora->registrar($c, 'aceptado_por_cometax', $por);
 

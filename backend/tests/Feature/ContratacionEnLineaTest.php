@@ -91,7 +91,7 @@ class ContratacionEnLineaTest extends TestCase
         return [
             'cli_tipo' => 'moral', 'cli_nombre' => 'Acme, S.A. de C.V.', 'cli_rfc' => 'ACM010101AB1',
             'cli_domicilio' => 'Reforma 1, CDMX', 'cli_firmante' => 'Ana Pérez', 'cli_cargo' => 'Directora',
-            'cli_id' => 'INE 123', 'cli_correo' => 'legal@acme.mx', 'contrata' => 'plan', 'plan' => 'growth',
+            'cli_id_tipo' => 'ine', 'cli_id_numero' => 'abcdef01020304h500', 'cli_correo' => 'legal@acme.mx', 'contrata' => 'plan', 'plan' => 'growth',
             'modalidad' => 'congelado', 'pago' => 'prepago', 'plan_inicio' => '2027-01-01', 'plan_dia_pago' => 1,
             'factura' => 'no', 'portafolio' => 'no', 'priv_nombre' => 'Luis', 'priv_correo' => 'datos@acme.mx', 'sensibles' => 'no',
         ];
@@ -174,7 +174,8 @@ class ContratacionEnLineaTest extends TestCase
         $this->assertSame('trazo', $c->signature_method);
         $this->assertNotNull($c->otp_verified_at);
         $this->assertSame(64, strlen($c->signed_sha256));
-        $this->assertCount(1, $c->identity_files);
+        $this->assertEmpty($c->identity_files); // la INE ya no se sube al portal
+        $this->assertSame('INE · clave de elector ABCDEF01020304H500', $c->dato('cli_id'));
         $this->assertSame(43000, (int) $c->dato('plan_mensualidad'));
         $this->assertSame('2027-06-30', $c->dato('plan_hasta'));
         $this->assertStringContainsString('1803 y 1834 bis', $c->dato('_consentimiento'));
@@ -184,7 +185,7 @@ class ContratacionEnLineaTest extends TestCase
         // El PDF firmado va sellado con el certificado de CometaX.
         $this->assertStringContainsString('/ByteRange', Storage::disk('local')->get($c->signed_path));
 
-        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.accept', $c), ['confirmo' => 1])->assertSessionHasNoErrors();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.accept', $c), ['confirmo' => 1, 'ine_recibida' => 1, 'ine_enviada' => 1])->assertSessionHasNoErrors();
         $c->refresh();
         $this->assertSame('vigente', $c->status);
         $this->assertNotNull($c->final_sha256);
@@ -221,7 +222,7 @@ class ContratacionEnLineaTest extends TestCase
         $pdf = Storage::disk('local')->get($c->signed_path);
         $this->assertSame(count($codigos), (new Fpdi)->setSourceFile(StreamReader::createByString($pdf)));
 
-        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.accept', $c), ['confirmo' => 1])->assertSessionHasNoErrors();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.accept', $c), ['confirmo' => 1, 'ine_recibida' => 1, 'ine_enviada' => 1])->assertSessionHasNoErrors();
         $this->assertSame('vigente', $c->fresh()->status);
     }
 
@@ -273,6 +274,41 @@ class ContratacionEnLineaTest extends TestCase
         $this->actingAs($this->staff, 'consultant')->post(route('admin.requests.approve', $lead), ['client_name' => 'Nueva SA'])
             ->assertRedirect(route('admin.contracts.create', ['tipo' => 'contrato', 'client' => $clientId]));
         $this->assertSame(1, User::where('email', 'nueva@acme.mx')->count());
+    }
+
+    public function test_aceptar_exige_el_intercambio_de_ine_por_correo(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $c = $this->contratoFirmado($client, $user);
+
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.accept', $c), ['confirmo' => 1])
+            ->assertSessionHasErrors(['ine_recibida', 'ine_enviada']);
+        $this->assertSame('firmado', $c->fresh()->status);
+
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.accept', $c), ['confirmo' => 1, 'ine_recibida' => 1, 'ine_enviada' => 1])
+            ->assertSessionHasNoErrors();
+        $c->refresh();
+        $this->assertSame('vigente', $c->status);
+        $this->assertTrue($c->events()->where('event', 'ine_del_cliente_recibida_por_correo')->exists());
+        $this->assertTrue($c->events()->where('event', 'ine_de_prestadores_enviada_por_correo')->exists());
+        $archivos = Storage::disk('local')->allFiles('contratos/'.$c->folio);
+        $this->assertEmpty(array_filter($archivos, fn ($f) => str_contains($f, 'identificacion')), 'no se guarda ninguna INE');
+    }
+
+    public function test_la_clave_de_elector_se_valida(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $this->subirPlantilla();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
+            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
+        ]);
+        $c = Contract::firstOrFail();
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), ['cli_id_numero' => '12345'] + $this->datosCliente())
+            ->assertSessionHasErrors('cli_id_numero');
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), ['cli_id_tipo' => 'pasaporte', 'cli_id_numero' => 'G12345678'] + $this->datosCliente())
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Pasaporte G12345678', $c->fresh()->dato('cli_id'));
     }
 
     public function test_el_codigo_equivocado_no_firma_y_queda_en_bitacora(): void

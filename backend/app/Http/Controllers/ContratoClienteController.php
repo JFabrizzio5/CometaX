@@ -90,7 +90,8 @@ class ContratoClienteController extends Controller
             'cli_domicilio' => ['required', 'string', 'max:300'],
             'cli_firmante' => ['required', 'string', 'max:150'],
             'cli_cargo' => ['required', 'string', 'max:100'],
-            'cli_id' => ['required', 'string', 'max:100'],
+            'cli_id_tipo' => ['required', Rule::in(['ine', 'pasaporte'])],
+            'cli_id_numero' => ['required', 'string', 'max:20', $request->input('cli_id_tipo') === 'pasaporte' ? 'regex:/^[A-Z0-9]{6,12}$/i' : 'regex:/^[A-Z]{6}\d{8}[HMX]\d{3}$/i'],
             'cli_escritura' => ['nullable', 'string', 'max:60'],
             'cli_escritura_fecha' => ['nullable', 'date'],
             'cli_notario' => ['nullable', 'string', 'max:100'],
@@ -133,6 +134,9 @@ class ContratoClienteController extends Controller
 
         $datos = $request->validate($reglas, [
             'cli_rfc.regex' => 'El RFC no tiene un formato válido (12 caracteres para empresa, 13 para persona física).',
+            'cli_id_numero.regex' => $request->input('cli_id_tipo') === 'pasaporte'
+                ? 'El número de pasaporte no tiene un formato válido.'
+                : 'La clave de elector tiene 18 caracteres: 6 letras, 8 números, H o M y 3 números (viene en el frente de tu INE).',
             'required' => 'Falta este dato: :attribute.',
             'required_if' => 'Falta este dato: :attribute.',
         ], $this->nombres());
@@ -142,6 +146,11 @@ class ContratoClienteController extends Controller
             unset($datos[$k]);
         }
         $datos['cli_rfc'] = mb_strtoupper($datos['cli_rfc']);
+        // En el contrato la identificación va como «tipo y número».
+        $datos['cli_id_numero'] = mb_strtoupper(preg_replace('/\s+/', '', $datos['cli_id_numero']));
+        $datos['cli_id'] = $datos['cli_id_tipo'] === 'ine'
+            ? 'INE · clave de elector '.$datos['cli_id_numero']
+            : 'Pasaporte '.$datos['cli_id_numero'];
 
         // Mensualidad y plazo forzoso salen del catálogo si CometaX no los fijó.
         $todo = array_merge($contract->data ?? [], $datos);
@@ -226,20 +235,16 @@ class ContratoClienteController extends Controller
             return redirect()->route('client.contracts.show', [$contract, 'paso' => 'terminos'])->withErrors(['terminos' => 'Antes de firmar, lee los términos y condiciones hasta el final.']);
         }
 
-        $pideId = $contract->isContract() && empty($contract->identity_files);
         $data = $request->validate([
             'metodo' => ['required', Rule::in(['trazo', 'pdf'])],
             'firma_png' => ['required_if:metodo,trazo', 'nullable', 'string', 'max:900000'],
             'pdf_firmado' => ['required_if:metodo,pdf', 'nullable', 'file', 'mimes:pdf', 'max:20480'],
-            'identificacion' => [$pideId ? 'required' : 'nullable', 'array', 'max:3'],
-            'identificacion.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'],
             'acepto_leer' => ['accepted'],
             'acepto_firma' => ['accepted'],
             'codigo' => ['required', 'digits:6'],
         ], [
             'firma_png.required_if' => 'Dibuja tu firma en el recuadro.',
             'pdf_firmado.required_if' => 'Sube el PDF firmado.',
-            'identificacion.required' => 'Adjunta tu identificación oficial (INE por ambos lados o pasaporte).',
             'acepto_leer.accepted' => 'Confirma que leíste el documento y los términos.',
             'acepto_firma.accepted' => 'Confirma que aceptas firmar electrónicamente.',
             'codigo.required' => 'Escribe el código que te llegó al correo.',
@@ -251,12 +256,13 @@ class ContratoClienteController extends Controller
             : ['metodo' => 'pdf', 'archivo' => $request->file('pdf_firmado')];
 
         $this->flujo->firmar(
-            $contract, $user, $data['codigo'], $firma, $request->file('identificacion', []),
+            // La INE no se sube al portal: llega por correo y CometaX confirma que la recibió al aceptar.
+            $contract, $user, $data['codigo'], $firma, [],
             $this->consentimiento($contract, $user, $data['metodo']), $request,
         );
 
         return redirect()->route('client.contracts.show', $contract)
-            ->with('status', 'Firmaste el documento. Te enviamos por correo el PDF firmado; CometaX lo revisa y te manda el ejemplar final.');
+            ->with('status', 'Firmaste el documento. Te enviamos por correo el PDF firmado. '.($contract->isContract() ? 'Si aún no lo haces, mándanos copia de tu INE con el folio: en cuanto la recibamos lo aceptamos y te llega el ejemplar final.' : 'CometaX lo revisa y te manda el ejemplar final.'));
     }
 
     public function download(Contract $contract, string $tipo): Response
@@ -364,7 +370,7 @@ class ContratoClienteController extends Controller
         return [
             'cli_tipo' => 'tipo de persona', 'cli_nombre' => 'razón social o nombre', 'cli_rfc' => 'RFC',
             'cli_domicilio' => 'domicilio', 'cli_firmante' => 'quién firma', 'cli_cargo' => 'cargo',
-            'cli_id' => 'identificación de quien firma', 'cli_correo' => 'correo para notificaciones',
+            'cli_id_tipo' => 'tipo de identificación', 'cli_id_numero' => 'clave de elector o número de pasaporte', 'cli_correo' => 'correo para notificaciones',
             'contrata' => 'qué contratas', 'plan' => 'plan', 'modalidad' => 'modalidad', 'pago' => 'forma de pago de la mensualidad',
             'plan_inicio' => 'fecha de inicio', 'plan_dia_pago' => 'día de pago', 'extra_servicio' => 'servicio extra',
             'factura' => '¿necesitas factura?', 'fac_regimen' => 'régimen fiscal', 'fac_cp' => 'C.P. fiscal',

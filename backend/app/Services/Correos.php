@@ -99,7 +99,7 @@ class Correos
             array_filter([
                 "Te enviamos **{$c->title}** (folio **{$c->folio}**). Se firma en el portal en 3 pasos:",
                 $esContrato
-                    ? "1. **Tus datos:** llenas solo lo que te toca (razón social, RFC, domicilio, quién firma, facturación).\n2. **Revisas** el contrato ya con tus datos y los Términos y condiciones.\n3. **Firmas** con el mouse, el trackpad o el dedo (o subes el PDF firmado), adjuntas tu identificación y confirmas con un código que te llega a este correo."
+                    ? "1. **Tus datos:** llenas solo lo que te toca (razón social, RFC, domicilio, quién firma, facturación).\n2. **Revisas** el contrato ya con tus datos y los Términos y condiciones.\n3. **Lees los términos** hasta el final y **firmas** con el mouse, el trackpad o el dedo (o subes el PDF firmado), confirmando con un código que te llega a este correo.\n4. **Nos mandas copia de tu INE** por correo a ".config('cometax.buzon')." con el asunto «INE · {$c->folio}». No se sube al portal."
                     : "1. **Revisas** la ficha: objetivo, entregables, lo que queda fuera, fechas y precio.\n2. **Firmas** con el mouse, el trackpad o el dedo (o subes el PDF firmado).\n3. **Confirmas** con un código que te llega a este correo.",
                 'Al terminar te llega el PDF firmado. CometaX lo revisa y te envía el ejemplar final aceptado.',
                 $c->dato('_mensaje') ? '> '.e($c->dato('_mensaje')) : null,
@@ -142,7 +142,7 @@ class Correos
             "{$c->kindLabel()} {$c->folio} aceptado · ejemplar final",
             '¡Listo! Tu documento quedó vigente',
             [
-                "CometaX aceptó **{$c->title}** (folio **{$c->folio}**). Te adjuntamos el **ejemplar final**, firmado por las dos partes y sellado digitalmente.",
+                "CometaX aceptó **{$c->title}** (folio **{$c->folio}**). Te adjuntamos el **ejemplar final**, firmado por las dos partes y sellado digitalmente.".($c->kind === 'contrato' ? ' La copia de las identificaciones de los prestadores te llega en un correo aparte.' : ''),
                 "**Huellas del ejemplar final:**\n\n- Documento: `{$c->final_sha256}`\n- Último registro de la bitácora: `{$ultimoHash}`",
                 'Cualquier persona puede comprobar su autenticidad en '.route('verify.show').' subiendo el PDF o con el código impreso en cada hoja.',
             ],

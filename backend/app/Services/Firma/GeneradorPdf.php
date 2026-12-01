@@ -332,6 +332,14 @@ class GeneradorPdf
         $pdf->AddPage('P', 'LETTER');
 
         $ids = collect($c->identity_files ?? [])->map(fn ($i) => e($i['nombre']).'<br>'.$mono('SHA-256 '.$i['sha256']))->implode('<br>');
+        // Desde dic-2026 la INE no se sube: se captura la clave y la copia viaja por correo.
+        $evento = fn (string $nombre) => collect($bitacora)->firstWhere('event', $nombre);
+        if ($ids === '' && $c->dato('cli_id')) {
+            $recibida = $evento('ine_del_cliente_recibida_por_correo');
+            $ids = e($c->dato('cli_id')).'<br><span style="font-size:7.5pt;color:#555;">Copia entregada por correo a '.e(config('cometax.buzon')).' (no se guarda en el portal)'
+                .($recibida ? '; recepción confirmada por '.e($recibida->actor_name).' el '.$f($recibida->created_at) : '; pendiente de confirmar por CometaX').'.</span>';
+        }
+        $enviada = $evento('ine_de_prestadores_enviada_por_correo');
         $terms = $c->termsVersion;
         $verificar = route('verify.show', ['folio' => $c->folio]);
 
@@ -374,6 +382,7 @@ class GeneradorPdf
             .'<h4>5. Aceptación de CometaX</h4><table cellpadding="3" style="font-size:8.5pt;">'
             .($modo === 'final' && $c->accepted_at
                 ? $fila('Aceptado por', e($c->acceptedBy?->name ?? 'CometaX').' en nombre de LOS PRESTADORES').$fila('Fecha', $f($c->accepted_at)).$fila('Dirección IP', e((string) $c->accepted_ip))
+                    .($enviada ? $fila('Identificaciones de LOS PRESTADORES', 'Copia enviada por correo a '.e((string) ($enviada->details['a'] ?? $c->signer_email)).' el '.$f($enviada->created_at)) : '')
                 : $fila('Estado', 'Pendiente de revisión y aceptación por CometaX'))
             .'</table>';
 

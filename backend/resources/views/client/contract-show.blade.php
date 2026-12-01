@@ -123,7 +123,17 @@
             <div class="sm:col-span-3"><label class="lbl">Domicilio</label><input name="cli_domicilio" value="{{ $d('cli_domicilio') }}" class="inp" placeholder="Calle, número, colonia, C.P., alcaldía o municipio, estado" required></div>
             <div><label class="lbl">Quién firma</label><input name="cli_firmante" value="{{ $d('cli_firmante', auth()->user()->name) }}" class="inp" required></div>
             <div><label class="lbl">Cargo</label><input name="cli_cargo" value="{{ $d('cli_cargo') }}" class="inp" placeholder="Director general, dueño…" required></div>
-            <div><label class="lbl">Identificación de quien firma</label><input name="cli_id" value="{{ $d('cli_id') }}" class="inp" placeholder="INE 1234567890" required></div>
+            <div>
+              <label class="lbl">Identificación de quien firma</label>
+              <div class="mt-2 flex gap-2">
+                <select name="cli_id_tipo" class="inp !mt-0 w-32 shrink-0">
+                  <option value="ine" @selected($d('cli_id_tipo', 'ine') === 'ine')>INE</option>
+                  <option value="pasaporte" @selected($d('cli_id_tipo') === 'pasaporte')>Pasaporte</option>
+                </select>
+                <input name="cli_id_numero" value="{{ $d('cli_id_numero') }}" class="inp !mt-0 uppercase" maxlength="20" placeholder="Clave de elector" required>
+              </div>
+              <p class="hint">INE: la <b>clave de elector</b> (18 caracteres, viene en el frente). No subes la credencial aquí: la mandas por correo al firmar.</p>
+            </div>
           </div>
           <div data-si="cli_tipo=moral" class="grid gap-4 sm:grid-cols-4 rounded-xl border border-white/10 p-4">
             <p class="sm:col-span-4 text-xs text-zinc-400">Solo empresa: datos del acta constitutiva y del poder de quien firma.</p>
@@ -413,14 +423,20 @@
             </section>
 
             @if ($contract->isContract())
+              @php
+                $asuntoIne = 'INE · '.$contract->folio.' · '.$contract->dato('cli_nombre', $contract->client->name);
+                $cuerpoIne = "Adjunto copia de mi INE (por ambos lados) para el contrato {$contract->folio}.\n\nLeyenda escrita sobre la copia: «Copia exclusiva para el contrato CometaX núm. {$contract->folio} — fecha ".now($tz)->format('d/m/Y')."».\n\n".$contract->dato('cli_firmante', auth()->user()->name);
+              @endphp
               <section class="card">
-                <h2 class="text-lg font-semibold">2. Tu identificación</h2>
-                <p class="mt-1 text-sm text-zinc-400">INE por ambos lados o pasaporte de quien firma (Anexo H). Escríbele encima, sin tapar foto ni datos: «Copia exclusiva para el contrato CometaX núm. {{ $contract->folio }} — fecha {{ now($tz)->format('d/m/Y') }}».</p>
-                @if ($contract->identity_files)
-                  <p class="mt-3 text-xs text-emerald-300">Ya tenemos {{ count($contract->identity_files) }} archivo(s). Sube otros solo si quieres reemplazarlos.</p>
-                @endif
-                <input type="file" name="identificacion[]" multiple accept="image/*,application/pdf" class="mt-4 block w-full text-sm text-zinc-300 file:mr-4 file:rounded-control file:border-0 file:bg-white file:px-4 file:py-2 file:text-sm file:font-semibold file:text-black">
-                <p class="hint">Hasta 3 archivos (JPG, PNG o PDF), 10 MB cada uno. Empresa: el acta y el poder mándalos a {{ config('cometax.buzon') }}.</p>
+                <h2 class="text-lg font-semibold">2. Tu INE, por correo</h2>
+                <p class="mt-1 text-sm text-zinc-400">Por seguridad <b class="text-zinc-200">no guardamos tu credencial en el portal</b>. Mándanos una copia por correo (Anexo H del contrato):</p>
+                <ol class="mt-3 list-decimal space-y-1 pl-5 text-sm text-zinc-300">
+                  <li>Toma foto o escanea tu INE por ambos lados.</li>
+                  <li>Escríbele encima, sin tapar foto ni datos: <b>«Copia exclusiva para el contrato CometaX núm. {{ $contract->folio }} — fecha {{ now($tz)->format('d/m/Y') }}»</b>.</li>
+                  <li>Envíala a <b>{{ config('cometax.buzon') }}</b> con el asunto <b>{{ $asuntoIne }}</b>.</li>
+                </ol>
+                <a href="mailto:{{ config('cometax.buzon') }}?subject={{ rawurlencode($asuntoIne) }}&body={{ rawurlencode($cuerpoIne) }}" class="btn mt-4">Abrir el correo ya escrito</a>
+                <p class="hint mt-3">Puedes firmar ahora y mandarla en seguida: aceptamos el contrato cuando la recibimos. Al aceptarlo te enviamos copia de las INE de los dos prestadores.</p>
               </section>
             @endif
 
