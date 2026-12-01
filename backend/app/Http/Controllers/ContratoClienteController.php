@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Contract;
 use App\Models\TermsVersion;
 use App\Services\Firma\Contratacion;
+use App\Services\Firma\EjemploIne;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -355,6 +356,19 @@ class ContratoClienteController extends Controller
         abort_unless($path && Storage::disk('local')->exists($path), 404);
 
         return Storage::disk('local')->download($path, "{$contract->folio}-{$tipo}.pdf");
+    }
+
+    /** PDF de ejemplo de cómo mandar la INE (credenciales ficticias, con el folio de este contrato). */
+    public function ineExample(Contract $contract, EjemploIne $ejemplo): Response
+    {
+        $this->autorizar($contract);
+        abort_unless($contract->isContract(), 404);
+
+        return response($ejemplo->pdf($contract), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$contract->folio.'-ejemplo-como-enviar-ine.pdf"',
+            'Cache-Control' => 'no-store',
+        ]);
     }
 
     /** Catálogo anexo (Anexo A) tal como se congeló al enviar este documento. */

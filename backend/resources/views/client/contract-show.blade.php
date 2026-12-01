@@ -46,7 +46,11 @@
             <div class="mt-3 rounded-xl border border-amber-400/40 bg-amber-500/10 p-4 text-sm text-amber-100">
               <p><b>Lo único que falta de tu lado:</b> si aún no lo haces, mándanos copia de tu INE por correo a {{ config('cometax.buzon') }} con el asunto «{{ $correoIne['asunto'] }}» y la leyenda «Copia exclusiva para el contrato CometaX núm. {{ $contract->folio }}». En el cuerpo del correo escribe <b>textualmente</b>:</p>
               <blockquote class="mt-3 rounded-xl border border-violet-400/40 bg-violet-500/10 px-4 py-3 text-white">«{{ $contract->fraseIne() }}»</blockquote>
-              <a href="{{ $correoIne['mailto'] }}" class="btn mt-3 h-9">Abrir el correo ya escrito</a>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <a href="{{ $correoIne['mailto'] }}" class="btn h-9">Abrir el correo ya escrito</a>
+                <a href="{{ route('client.contracts.ine-example', $contract) }}" target="_blank" rel="noopener" class="btn h-9">Ver ejemplo en PDF</a>
+              </div>
+              <p class="mt-2 text-xs text-amber-100/70">Solo la pedimos para dar acceso a tus datos únicamente a quien corresponde y para dejar en regla, legalmente, la propiedad y la entrega íntegra del código. No se usa para nada más.</p>
             </div>
             <p class="mt-3 text-sm text-zinc-400">En cuanto la recibamos lo aceptamos, te mandamos copia de las INE de los prestadores y te llega el ejemplar final.</p>
           @else
@@ -504,7 +508,11 @@
                 </ol>
                 <blockquote class="mt-3 rounded-xl border border-violet-400/40 bg-violet-500/10 px-4 py-3 text-sm text-white">«{{ $fraseIne }}»</blockquote>
                 <p class="hint mt-2">Así queda por escrito, desde tu correo, que leíste el contrato, aceptas los términos y nos entregas tu identificación para este folio. El botón de abajo ya trae el texto.</p>
-                <a href="{{ $correoIne['mailto'] }}" class="btn mt-4">Abrir el correo ya escrito</a>
+                <div class="mt-4 flex flex-wrap gap-2">
+                  <a href="{{ $correoIne['mailto'] }}" class="btn">Abrir el correo ya escrito</a>
+                  <a href="{{ route('client.contracts.ine-example', $contract) }}" target="_blank" rel="noopener" class="btn">Ver ejemplo en PDF</a>
+                </div>
+                <p class="hint mt-3"><b class="text-zinc-300">Para qué la pedimos:</b> solo para dar acceso a tus datos y sistemas únicamente a quien corresponde, y para dejar en regla, legalmente, la propiedad del código y su entrega íntegra a ti. No se usa para nada más.</p>
                 <p class="hint mt-3">Puedes firmar ahora y mandarla en seguida: aceptamos el contrato cuando la recibimos. Al aceptarlo te enviamos copia de las INE de los dos prestadores.</p>
               </section>
             @endif

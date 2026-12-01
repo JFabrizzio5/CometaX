@@ -100,7 +100,7 @@ class Correos
             array_filter([
                 'Te enviamos **'.$this->md($c->title)."** (folio **{$c->folio}**). Te adjuntamos el documento y los **Términos y condiciones vigentes** para que los tengas a la mano. Se firma en el portal:",
                 $esContrato
-                    ? "1. **Lees y aceptas los Términos y condiciones** vigentes, hasta el final.\n2. **Tus datos:** llenas solo lo que te toca (razón social, RFC, domicilio, quién firma, facturación).\n3. **Revisas** el contrato ya con tus datos hasta la última hoja.\n4. **Firmas** con el mouse, el trackpad o el dedo (o subes el PDF firmado), confirmando con un código que te llega a este correo.\n5. **Nos mandas copia de tu INE** por correo a ".config('cometax.buzon')." con el asunto «INE · {$c->folio}» y este texto: «".$this->md($c->fraseIne()).'». No se sube al portal.'
+                    ? "1. **Lees y aceptas los Términos y condiciones** vigentes, hasta el final.\n2. **Tus datos:** llenas solo lo que te toca (razón social, RFC, domicilio, quién firma, facturación).\n3. **Revisas** el contrato ya con tus datos hasta la última hoja.\n4. **Firmas** con el mouse, el trackpad o el dedo (o subes el PDF firmado), confirmando con un código que te llega a este correo.\n5. **Nos mandas copia de tu INE** por correo a ".config('cometax.buzon')." con el asunto «INE · {$c->folio}» y este texto: «".$this->md($c->fraseIne()).'». No se sube al portal; solo la pedimos para dar acceso a tus datos únicamente a quien corresponde y dejar en regla la propiedad e integridad del código. Mira el ejemplo en PDF: '.route('client.contracts.ine-example', $c)
                     : "1. **Revisas** la ficha: objetivo, entregables, lo que queda fuera, fechas y precio.\n2. **Firmas** con el mouse, el trackpad o el dedo (o subes el PDF firmado).\n3. **Confirmas** con un código que te llega a este correo.",
                 'Al terminar te llega el PDF firmado. CometaX lo revisa y te envía el ejemplar final aceptado.',
                 $c->dato('_mensaje') ? '> '.$this->md($c->dato('_mensaje')) : null,
@@ -161,7 +161,7 @@ class Correos
             [
                 $this->md($c->signer_name).', firmaste **'.$this->md($c->title).'** el '.$c->signed_at->timezone('America/Mexico_City')->format('d/m/Y \a \l\a\s H:i').' (hora de la Ciudad de México). Te adjuntamos el ejemplar firmado.',
                 $c->kind === 'contrato'
-                    ? 'Solo falta que nos mandes **copia de tu INE** a '.config('cometax.buzon')." con el asunto «INE · {$c->folio}», la leyenda «Copia exclusiva para el contrato CometaX núm. {$c->folio}» y, en el cuerpo del correo, este texto: «".$this->md($c->fraseIne()).'», si aún no lo haces. Al recibirla lo aceptamos, te mandamos las INE de los prestadores y te llega el **ejemplar final**.'
+                    ? 'Solo falta que nos mandes **copia de tu INE** a '.config('cometax.buzon')." con el asunto «INE · {$c->folio}», la leyenda «Copia exclusiva para el contrato CometaX núm. {$c->folio}» y, en el cuerpo del correo, este texto: «".$this->md($c->fraseIne()).'», si aún no lo haces. Al recibirla lo aceptamos, te mandamos las INE de los prestadores y te llega el **ejemplar final**.'.' Mira cómo enviarla en este ejemplo en PDF: '.route('client.contracts.ine-example', $c)
                     : 'CometaX lo revisa y, al aceptarlo, te llega el **ejemplar final**. Mientras tanto no hace falta que hagas nada más.',
                 "**Huellas para verificar** (guárdalas: con ellas se comprueba que el documento no cambió):\n\n- Documento firmado: `{$c->signed_sha256}`\n- Último registro de la bitácora: `{$ultimoHash}`",
                 'Verifica el contrato completo en cualquier momento: '.$c->urlVerificacion(),
@@ -212,7 +212,7 @@ class Correos
             'ine' => [
                 "{$c->folio}: solo falta tu INE",
                 'Solo falta tu INE',
-                ['Ya firmaste **'.$this->md($c->title).'**. Para aceptarlo y enviarte el ejemplar final solo falta que nos mandes copia de tu INE a '.config('cometax.buzon')." con el asunto «INE · {$c->folio}», la leyenda «Copia exclusiva para el contrato CometaX núm. {$c->folio}» y, en el cuerpo del correo, este texto: «".$this->md($c->fraseIne()).'».'],
+                ['Ya firmaste **'.$this->md($c->title).'**. Para aceptarlo y enviarte el ejemplar final solo falta que nos mandes copia de tu INE a '.config('cometax.buzon')." con el asunto «INE · {$c->folio}», la leyenda «Copia exclusiva para el contrato CometaX núm. {$c->folio}» y, en el cuerpo del correo, este texto: «".$this->md($c->fraseIne()).'». Ejemplo en PDF: '.route('client.contracts.ine-example', $c)],
                 ['Ver mi contrato', route('client.contracts.show', $c)],
             ],
             'vencimiento' => (function () use ($c) {

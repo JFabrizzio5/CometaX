@@ -100,6 +100,7 @@ Route::middleware(['auth:web', 'verified'])->group(function () {
     Route::post('/mis-contratos/{contract}/codigo', [ContratoClienteController::class, 'sendCode'])->middleware(['solo.cliente', 'throttle:5,1'])->name('client.contracts.code');
     Route::post('/mis-contratos/{contract}/firmar', [ContratoClienteController::class, 'sign'])->middleware(['solo.cliente', 'throttle:10,1'])->name('client.contracts.sign');
     Route::get('/mis-contratos/{contract}/descargar/{tipo}', [ContratoClienteController::class, 'download'])->name('client.contracts.download');
+    Route::get('/mis-contratos/{contract}/ejemplo-ine.pdf', [ContratoClienteController::class, 'ineExample'])->name('client.contracts.ine-example');
     Route::get('/mis-contratos/{contract}/anexo/{clave}.pdf', [ContratoClienteController::class, 'annex'])->name('client.contracts.annex');
 
     // Peticiones formales de proyecto, módulo, cambio o servicio extra.

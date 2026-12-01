@@ -792,6 +792,12 @@ class ContratacionEnLineaTest extends TestCase
         $this->actingAs($user, 'web')->get(route('client.contracts.show', $c))->assertOk()
             ->assertSee(rawurlencode('He leído el contrato '.$c->folio), false)
             ->assertSee('textualmente');
+
+        // Ejemplo en PDF de cómo mandar la INE: lo ve el cliente del contrato, nadie más.
+        $res = $this->actingAs($user, 'web')->get(route('client.contracts.ine-example', $c))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF', $res->getContent());
+        $otro = Client::create(['name' => 'Otro', 'slug' => 'otro'])->users()->create(['name' => 'O', 'email' => 'o@o.mx', 'password' => 'x', 'role' => 'admin', 'email_verified_at' => now()]);
+        $this->actingAs($otro, 'web')->get(route('client.contracts.ine-example', $c))->assertForbidden();
         $this->assertNull($c->dato('_testigo'));
         $this->assertNull($c->events()->where('event', 'firmado_por_cliente')->first()->details['testigo']);
     }
