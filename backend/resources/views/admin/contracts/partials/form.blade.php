@@ -57,8 +57,9 @@
       <div class="grid gap-3 sm:grid-cols-3">
         <div><label class="lbl">Recibe los pagos y factura</label><select name="data[cobra]" class="inp" required>@foreach (config('cometax.prestadores') as $v => $n)<option value="{{ $v }}" @selected($o('cobra') === $v)>{{ $n }}</option>@endforeach</select></div>
         <div><label class="lbl">Método</label><select name="data[metodo]" class="inp" required><option value="transferencia" @selected($o('metodo') === 'transferencia')>Transferencia</option><option value="efectivo" @selected($o('metodo') === 'efectivo')>Efectivo contra recibo</option><option value="otro" @selected($o('metodo') === 'otro')>Otro</option></select></div>
-        <div><label class="lbl">CLABE</label><input name="data[pago_clabe]" value="{{ $o('pago_clabe') }}" class="inp" maxlength="18"></div>
-        <div><label class="lbl">Banco y titular</label><input name="data[pago_banco]" value="{{ $o('pago_banco') }}" class="inp"></div>
+        <div><label class="lbl">CLABE (opcional)</label><input name="data[pago_clabe]" value="{{ $o('pago_clabe') }}" class="inp" maxlength="18" inputmode="numeric" placeholder="Vacía = se notifica por correo"></div>
+        <div><label class="lbl">Banco y titular (opcional)</label><input name="data[pago_banco]" value="{{ $o('pago_banco') }}" class="inp"></div>
+        <p class="sm:col-span-3 text-xs text-zinc-500">Si aún no tienen cuenta fija, deja la CLABE vacía: el contrato dirá que se notifica por correo de {{ config('cometax.buzon') }} después de la firma (nunca por WhatsApp). La mandas desde el expediente con «Enviar datos de pago» o al aceptar.</p>
         <div><label class="lbl">Otro método (cuál)</label><input name="data[pago_otro]" value="{{ $o('pago_otro') }}" class="inp"></div>
         <div><label class="lbl">Condiciones particulares</label><select name="data[anexo_f]" class="inp"><option value="no">No aplica</option><option value="si" @selected($o('anexo_f') === 'si')>Sí, Anexo F</option></select></div>
         <div class="sm:col-span-3"><label class="lbl">Anexo F · condiciones particulares</label><textarea name="data[condiciones_particulares]" rows="3" class="inp">{{ $o('condiciones_particulares') }}</textarea></div>

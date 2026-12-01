@@ -195,6 +195,7 @@ Route::middleware('staff')->prefix('admin')->name('admin.')->group(function () {
     Route::post('/contratos/{contract}/enviar', [ContratoAdminController::class, 'send'])->name('contracts.send');
     Route::post('/contratos/{contract}/aceptar', [ContratoAdminController::class, 'accept'])->name('contracts.accept');
     Route::post('/contratos/{contract}/corregir', [ContratoAdminController::class, 'reject'])->name('contracts.reject');
+    Route::post('/contratos/{contract}/datos-de-pago', [ContratoAdminController::class, 'sendPaymentDetails'])->middleware('throttle:10,1')->name('contracts.payment');
     Route::post('/contratos/{contract}/recordar', [ContratoAdminController::class, 'remind'])->middleware('throttle:10,1')->name('contracts.remind');
     Route::post('/contratos/{contract}/cancelar', [ContratoAdminController::class, 'cancel'])->name('contracts.cancel');
     Route::get('/contratos/{contract}/archivo/{tipo}/{i?}', [ContratoAdminController::class, 'download'])->name('contracts.download');

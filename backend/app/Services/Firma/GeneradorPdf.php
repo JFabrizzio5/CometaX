@@ -389,6 +389,12 @@ class GeneradorPdf
                 $v[$nombre] = (string) ($d[$campo] ?? '') === (string) $valor;
             }
         }
+        // Transferencia sin cuenta fija todavía: se remite al correo formal (nunca WhatsApp).
+        if (($d['metodo'] ?? '') === 'transferencia' && blank($d['pago_clabe'] ?? null)) {
+            $v['pago_clabe'] = 'Se notifica por correo tras la firma';
+            $v['pago_banco'] = 'Solo por correo de contact@ (no WhatsApp)';
+        }
+
         $contrata = (string) ($d['contrata'] ?? '');
         $v['contrata_plan'] = in_array($contrata, ['plan', 'ambos'], true);
         $v['contrata_extra'] = in_array($contrata, ['extra', 'ambos'], true);

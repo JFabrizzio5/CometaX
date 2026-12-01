@@ -165,9 +165,10 @@ class ContratoAdminController extends Controller
             'data.extra_precio' => ['nullable', 'numeric', 'min:0'],
             'data.cobra' => ['required', Rule::in(['joseph', 'jose'])],
             'data.metodo' => ['required', Rule::in(['transferencia', 'efectivo', 'otro'])],
-            // Solo cuentan los pagos hechos como dice el bloque D: con transferencia, la cuenta es obligatoria.
-            'data.pago_clabe' => ['required_if:data.metodo,transferencia', 'nullable', 'digits:18'],
-            'data.pago_banco' => ['required_if:data.metodo,transferencia', 'nullable', 'string', 'max:150'],
+            // Si aún no hay cuenta fija, se deja vacía: el contrato dice que se notifica por correo de
+            // contact@ tras la firma (botón «Enviar datos de pago» del expediente).
+            'data.pago_clabe' => ['nullable', 'digits:18'],
+            'data.pago_banco' => ['nullable', 'string', 'max:150'],
             'data.pago_otro' => ['required_if:data.metodo,otro', 'nullable', 'string', 'max:150'],
             'data.anexo_f' => ['required', Rule::in(['si', 'no'])],
             'data.condiciones_particulares' => ['nullable', 'string', 'max:1500'],
@@ -242,12 +243,20 @@ class ContratoAdminController extends Controller
             'ine_recibida.accepted' => 'Antes de aceptar, confirma que recibiste por correo la INE del cliente con la leyenda del folio.',
             'ine_enviada.accepted' => 'Antes de aceptar, envíale por correo copia de las INE de Joseph y José Ángel y confírmalo.',
         ]);
+        $pago = $request->validate([
+            'clabe' => ['nullable', 'digits:18', 'required_with:banco'],
+            'banco' => ['nullable', 'string', 'max:150', 'required_with:clabe'],
+        ], ['clabe.digits' => 'La CLABE tiene 18 dígitos.']);
         $this->flujo->aceptar($contract, auth('consultant')->user(), $request, [
             'ine_recibida' => $request->boolean('ine_recibida'),
             'ine_enviada' => $request->boolean('ine_enviada'),
         ]);
 
-        return back()->with('status', 'Aceptado. Se generó el ejemplar final y se envió al cliente con copia al buzón.');
+        if (! empty($pago['clabe'])) {
+            $this->registrarDatosDePago($contract->fresh(), $pago['clabe'], $pago['banco'], app(Correos::class), app(Bitacora::class));
+        }
+
+        return back()->with('status', 'Aceptado. Se generó el ejemplar final y se envió al cliente con copia al buzón.'.(! empty($pago['clabe']) ? ' Los datos de pago salieron en un correo aparte.' : ''));
     }
 
     public function reject(Request $request, Contract $contract): RedirectResponse
@@ -256,6 +265,30 @@ class ContratoAdminController extends Controller
         $this->flujo->rechazar($contract, auth('consultant')->user(), $data['motivo']);
 
         return back()->with('status', 'Le pedimos la corrección al cliente por correo.');
+    }
+
+    /** Datos de pago por correo formal (con copia a los dos prestadores) y registro en la bitácora. */
+    public function sendPaymentDetails(Request $request, Contract $contract, Correos $correos, Bitacora $bitacora): RedirectResponse
+    {
+        $data = $request->validate([
+            'clabe' => ['required', 'digits:18'],
+            'banco' => ['required', 'string', 'max:150'],
+        ], ['clabe.digits' => 'La CLABE tiene 18 dígitos.']);
+        abort_unless($contract->signed_at, 403, 'Los datos de pago se envían después de la firma.');
+
+        $this->registrarDatosDePago($contract, $data['clabe'], $data['banco'], $correos, $bitacora);
+
+        return back()->with('status', 'Datos de pago enviados al cliente por correo, con copia a los dos prestadores.');
+    }
+
+    private function registrarDatosDePago(Contract $c, string $clabe, string $banco, Correos $correos, Bitacora $bitacora): void
+    {
+        $ok = $correos->datosDePago($c, $clabe, $banco);
+        $c->data = array_merge($c->data ?? [], ['_pago_notificado' => ['clabe' => $clabe, 'banco' => $banco, 'fecha' => now()->toIso8601String(), 'correo' => $ok]]);
+        $c->save();
+        $bitacora->registrar($c, 'datos_de_pago_notificados', auth('consultant')->user(), [
+            'clabe_termina_en' => substr($clabe, -4), 'clabe_sha256' => hash('sha256', $clabe), 'banco' => $banco, 'correo' => $ok,
+        ]);
     }
 
     /** Recordatorio manual al cliente (lo que falta para firmar, su INE o el vencimiento). */

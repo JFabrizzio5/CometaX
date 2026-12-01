@@ -349,15 +349,35 @@ class ContratacionEnLineaTest extends TestCase
         $this->assertGreaterThanOrEqual(7, count($c->fresh()->dato('_codigos_firmado')));
     }
 
-    public function test_clabe_obligatoria_si_se_paga_por_transferencia(): void
+    public function test_sin_clabe_el_contrato_remite_al_correo_y_se_manda_despues(): void
     {
-        [$client] = $this->clienteConAdmin();
-        $this->subirPlantilla();
+        [$client, $user] = $this->clienteConAdmin();
+        $this->subirPlantilla(conMapa: true);
         $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
             'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
             'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
-        ])->assertSessionHasErrors(['data.pago_clabe', 'data.pago_banco']);
-        $this->assertSame(0, Contract::count());
+        ])->assertSessionHasNoErrors();
+        $c = Contract::firstOrFail();
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente());
+        $this->leerDocumento($user, $c);
+        $this->actingAs($user, 'web')->postJson(route('client.contracts.code', $c));
+        $this->actingAs($user, 'web')->post(route('client.contracts.sign', $c), [
+            'metodo' => 'trazo', 'firma_png' => $this->firmaPng(), 'acepto_leer' => 1, 'acepto_firma' => 1, 'codigo' => $this->codigoEnviado(),
+        ])->assertSessionHasNoErrors();
+
+        // Aceptar mandando la CLABE en el mismo paso: correo aparte y registro en bitácora.
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.accept', $c), [
+            'confirmo' => 1, 'ine_recibida' => 1, 'ine_enviada' => 1, 'clabe' => '012180001234567890', 'banco' => 'BBVA · Joseph',
+        ])->assertSessionHasNoErrors();
+        $c->refresh();
+        $this->assertSame('vigente', $c->status);
+        $this->assertSame('7890', $c->events()->where('event', 'datos_de_pago_notificados')->first()->details['clabe_termina_en']);
+        Mail::assertSent(CorreoCometax::class, fn ($m) => str_contains($m->asunto, 'datos para tus pagos'));
+
+        // Cambiar de cuenta después: otro correo formal.
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.payment', $c), ['clabe' => '0121800012345678', 'banco' => 'X'])->assertSessionHasErrors('clabe');
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.payment', $c), ['clabe' => '012180009999999999', 'banco' => 'Banorte · Joseph'])->assertSessionHas('status');
+        $this->assertSame(2, $c->events()->where('event', 'datos_de_pago_notificados')->count());
     }
 
     public function test_qr_del_contrato_completo_y_expediente(): void

@@ -245,6 +245,24 @@ class Correos
         return $this->enviar($this->correosCliente($c->client, $c->signer_email), new CorreoCometax($asunto, $titulo, array_filter($lineas), $boton));
     }
 
+    /** Datos para pagar por transferencia: siempre desde el buzón oficial y con copia a los dos. */
+    public function datosDePago(Contract $c, string $clabe, string $banco): bool
+    {
+        $cobra = config('cometax.prestadores')[$c->dato('cobra')] ?? null;
+
+        return $this->enviar($this->correosCliente($c->client, $c->signer_email), new CorreoCometax(
+            "{$c->folio}: datos para tus pagos por transferencia",
+            'Datos para tus pagos',
+            array_filter([
+                'Estos son los datos para pagar por transferencia (SPEI) lo pactado en **'.$this->md($c->title).'** (folio '.$c->folio.'):',
+                "- **CLABE:** `{$clabe}`\n- **Banco y titular:** ".$this->md($banco).($cobra ? "\n- **Recibe los pagos y factura:** ".$this->md($cobra) : ''),
+                'Pon el folio **'.$c->folio.'** en el concepto de cada transferencia y mándanos el comprobante a '.config('cometax.buzon').'.',
+                '**Importante:** solo vale una cuenta que llegue en un correo de '.config('cometax.buzon').' con copia a los dos prestadores. Nunca te pediremos pagar a otra cuenta por WhatsApp ni por llamada; si recibes algo así, no pagues y avísanos.',
+            ]),
+            ['Ver mi contrato', route('client.contracts.show', $c)],
+        ));
+    }
+
     /** Aviso interno: plazos que vencen pronto (para decidir renovación o cambios de precio). */
     public function vencimientosInternos(array $contratos): bool
     {

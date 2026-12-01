@@ -22,6 +22,29 @@
   </div>
 
   <div class="mt-6">@include('partials.expediente', ['contract' => $contract, 'admin' => true])</div>
+
+  @if ($contract->dato('metodo') === 'transferencia' && $contract->signed_at && ! $contract->dato('pago_clabe'))
+    @php $pn = $contract->dato('_pago_notificado'); @endphp
+    <section class="mt-4 card">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="kicker">Datos de pago</p>
+          @if ($pn)
+            <p class="mt-1 text-sm text-emerald-200">Enviados el {{ \Illuminate\Support\Carbon::parse($pn['fecha'])->timezone('America/Mexico_City')->format('d/m/Y H:i') }} · CLABE terminación {{ substr($pn['clabe'], -4) }} · {{ $pn['banco'] }}</p>
+          @else
+            <p class="mt-1 text-sm text-amber-200">El contrato dice que la cuenta se notifica por correo. Aún no se la mandas.</p>
+          @endif
+        </div>
+      </div>
+      <form method="POST" action="{{ route('admin.contracts.payment', $contract) }}" class="mt-4 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+        @csrf
+        <input name="clabe" class="inp !mt-0" maxlength="18" inputmode="numeric" placeholder="CLABE (18 dígitos)" required>
+        <input name="banco" class="inp !mt-0" placeholder="Banco y titular" required>
+        <button class="btn-violet" onclick="return confirm('¿Enviar estos datos de pago al cliente? Le llega por correo con copia a los dos.')">{{ $pn ? 'Enviar nueva cuenta' : 'Enviar datos de pago' }}</button>
+      </form>
+      <p class="mt-2 text-xs text-zinc-500">Se envía desde el buzón oficial con aviso antifraude y queda en la bitácora. Si cambian de cuenta, manda la nueva desde aquí: el correo es la constancia.</p>
+    </section>
+  @endif
   @if (in_array($contract->status, ['firmado', 'vigente'], true))
     <p class="mt-3 text-xs text-zinc-500">Página pública del contrato completo (la misma del QR de la constancia): <a class="text-violet-300 underline break-all" target="_blank" href="{{ $contract->urlVerificacion() }}">{{ $contract->urlVerificacion() }}</a></p>
   @endif
@@ -64,6 +87,16 @@
                 <p class="text-xs text-zinc-500">Si subes el frente de sus INE en «Contratos y firmas», esto se hace solo.</p>
               @endif
               <p class="text-xs text-zinc-500">La INE del cliente no se guarda en el servidor: llega por correo y aquí solo queda el registro.</p>
+            @endif
+            @if ($contract->isContract() && $contract->dato('metodo') === 'transferencia' && ! $contract->dato('pago_clabe') && ! $contract->dato('_pago_notificado'))
+              <details class="rounded-xl border border-white/10 p-3 text-sm">
+                <summary class="cursor-pointer text-zinc-300">Opcional: mandarle ya los datos de pago (CLABE)</summary>
+                <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                  <input name="clabe" class="inp !mt-0" maxlength="18" inputmode="numeric" placeholder="CLABE (18 dígitos)">
+                  <input name="banco" class="inp !mt-0" placeholder="Banco y titular">
+                </div>
+                <p class="mt-2 text-xs text-zinc-500">Sale en un correo aparte, justo después de la aceptación, con copia a los dos.</p>
+              </details>
             @endif
             <button class="btn-violet">Aceptar en nombre de CometaX</button>
           </form>
