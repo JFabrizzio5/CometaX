@@ -14,6 +14,8 @@ return [
     // términos: contact@ con copia a los dos prestadores.
     'copias' => array_values(array_filter(array_map('trim', explode(',', (string) env('COMETAX_COPIAS', ''))))),
 
+    'aviso_privacidad' => ['version' => '1.0', 'fecha' => '1 de diciembre de 2026'],
+
     'horario' => 'lunes a viernes de 12:00 a 19:00, hora de la Ciudad de México',
 
     'whatsapp' => [
@@ -29,13 +31,14 @@ return [
     // Valores por defecto de los campos que llena CometaX en el contrato.
     'contrato_defaults' => [
         'ciudad_firma' => env('COMETAX_CIUDAD_FIRMA', 'Ciudad de México'),
-        // Solo el RFC de cada prestador (pedido por Joseph el 2026-12-01): régimen fiscal e
-        // identificación van vacíos a propósito; las copias de identificación son el Anexo H.
+        // RFC de cada prestador y RESICO para José Ángel (pedido por Joseph el 2026-12-01).
+        // La clave de elector va en COMETAX_P1_ID / COMETAX_P2_ID del .env: el repo es público.
+        // Lo que quede vacío sale cancelado con «---» en el documento firmado.
         'p1_rfc' => env('COMETAX_P1_RFC', 'HEGJ050523IS9'),
         'p1_regimen' => env('COMETAX_P1_REGIMEN', ''),
         'p1_id' => env('COMETAX_P1_ID', ''),
         'p2_rfc' => env('COMETAX_P2_RFC', 'SOAA051118T78'),
-        'p2_regimen' => env('COMETAX_P2_REGIMEN', ''),
+        'p2_regimen' => env('COMETAX_P2_REGIMEN', 'Régimen Simplificado de Confianza (RESICO)'),
         'p2_id' => env('COMETAX_P2_ID', ''),
         'p_domicilio' => env('COMETAX_DOMICILIO', ''),
     ],
@@ -62,10 +65,19 @@ return [
         'extra' => ['letra' => 'A', 'nombre' => 'Catálogo de servicios extra', 'ruta' => 'anexos/catalogo-servicios-extra.pdf', 'para' => ['contrato', 'orden_servicio']],
     ],
 
+    // Recordatorios automáticos (php artisan cometax:recordatorios, diario a las 10:00 CDMX).
+    'recordatorios' => [
+        'activos' => (bool) env('COMETAX_RECORDATORIOS', true),
+        'cada_dias' => 3,          // espera entre recordatorios al mismo cliente
+        'maximo' => 3,             // por documento
+        'vencimiento_dias' => 21,  // aviso interno a CometaX antes del fin del plazo
+    ],
+
     'firma' => [
         // Vigencia del código que se manda al correo para confirmar la firma.
         'otp_minutos' => 15,
         'otp_intentos' => 5,
+        'otp_fallos_dia' => 10,
         // Certificado con el que CometaX sella cada PDF (php artisan cometax:certificado).
         'certificado' => 'firma/cometax-sello.crt',
         'llave' => 'firma/cometax-sello.key',

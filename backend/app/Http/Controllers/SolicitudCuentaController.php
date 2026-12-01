@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Correos;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -44,17 +45,18 @@ class SolicitudCuentaController extends Controller
             'message.required' => 'Cuéntanos en dos líneas qué necesitas.',
         ]);
 
-        if (User::where('email', $data['email'])->exists()) {
-            return back()->withInput()->withErrors(['email' => 'Ese correo ya tiene cuenta. Entra o usa «olvidé mi contraseña».']);
-        }
-
+        // Misma respuesta exista o no la cuenta (no revela quién es cliente) y tope global de
+        // solicitudes por hora, para que el formulario no sirva para mandar correos a terceros.
+        $yaTieneCuenta = User::where('email', $data['email'])->exists();
         $pendiente = Lead::where('email', $data['email'])->where('source', 'solicitud_cuenta')->where('status', 'nuevo')->exists();
-        if (! $pendiente) {
+        $saturado = ! RateLimiter::attempt('solicitudes-de-cuenta', 30, fn () => true, 3600);
+        if (! $yaTieneCuenta && ! $pendiente && ! $saturado) {
             $lead = Lead::create([
                 ...collect($data)->except('privacy')->all(),
                 'source' => 'solicitud_cuenta',
                 'status' => 'nuevo',
                 'privacy_accepted_at' => now(),
+                'notes' => 'Aceptó el aviso de privacidad v'.config('cometax.aviso_privacidad.version').'.',
                 'ip' => $request->ip(),
                 'user_agent' => mb_substr((string) $request->userAgent(), 0, 500),
             ]);

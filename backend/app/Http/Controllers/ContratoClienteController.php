@@ -393,7 +393,7 @@ class ContratoClienteController extends Controller
             .($t ? " y los Términos y condiciones versión {$t->version} (huella SHA-256 {$t->sha256}), que leí completos en el portal antes de firmar" : '')
             .', que los datos que capturé son verdaderos y que tengo facultades para obligarme. '
             .'Acepto firmar por medios electrónicos y reconozco que esta firma tiene la misma validez que mi firma autógrafa, '
-            .'conforme a los artículos 89, 90 y 93 del Código de Comercio y 1803 y 1834 bis del Código Civil Federal. '
+            .'conforme a los artículos 89, 89 bis, 90, 90 bis y 93 del Código de Comercio y 1803 y 1834 bis del Código Civil Federal. '
             .($metodo === 'trazo' ? 'Reconozco como mía la firma que tracé en el portal. ' : 'Reconozco como mío el PDF firmado que subí al portal. ')
             ."Confirmé mi identidad con un código de un solo uso enviado a {$user->email}.";
     }

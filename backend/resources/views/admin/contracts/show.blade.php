@@ -21,6 +21,11 @@
     @include('partials.estado', ['estado' => $contract->status, 'texto' => $contract->statusLabel()])
   </div>
 
+  <div class="mt-6">@include('partials.expediente', ['contract' => $contract, 'admin' => true])</div>
+  @if (in_array($contract->status, ['firmado', 'vigente'], true))
+    <p class="mt-3 text-xs text-zinc-500">Página pública del contrato completo (la misma del QR de la constancia): <a class="text-violet-300 underline break-all" target="_blank" href="{{ $contract->urlVerificacion() }}">{{ $contract->urlVerificacion() }}</a></p>
+  @endif
+
   {{-- Acciones según el estado --}}
   <div class="mt-6 grid gap-4 lg:grid-cols-3">
     <section class="card lg:col-span-2">

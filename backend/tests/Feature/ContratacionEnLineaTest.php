@@ -103,7 +103,7 @@ class ContratacionEnLineaTest extends TestCase
         $this->subirPlantilla($conMapa);
         $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
             'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
-            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
+            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'pago_clabe' => '012180001234567890', 'pago_banco' => 'BBVA · Joseph', 'anexo_f' => 'no'],
         ])->assertSessionHasNoErrors();
         $c = Contract::firstOrFail();
 
@@ -240,7 +240,7 @@ class ContratacionEnLineaTest extends TestCase
         $this->subirPlantilla();
         $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
             'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
-            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
+            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'pago_clabe' => '012180001234567890', 'pago_banco' => 'BBVA · Joseph', 'anexo_f' => 'no'],
         ]);
         $c = Contract::firstOrFail();
         $this->assertSame('HEGJ050523IS9', $c->dato('p1_rfc'));
@@ -289,7 +289,7 @@ class ContratacionEnLineaTest extends TestCase
         $this->subirPlantilla();
         $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
             'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
-            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
+            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'pago_clabe' => '012180001234567890', 'pago_banco' => 'BBVA · Joseph', 'anexo_f' => 'no'],
         ]);
         $c = Contract::firstOrFail();
         // El correo de envío lleva el documento y los términos vigentes.
@@ -326,7 +326,7 @@ class ContratacionEnLineaTest extends TestCase
         $this->subirPlantilla();
         $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
             'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
-            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
+            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'pago_clabe' => '012180001234567890', 'pago_banco' => 'BBVA · Joseph', 'anexo_f' => 'no'],
         ]);
         $c = Contract::firstOrFail();
         $anexos = $c->dato('_anexos');
@@ -347,6 +347,61 @@ class ContratacionEnLineaTest extends TestCase
         ])->assertSessionHasNoErrors();
         // 2 hojas del contrato + 2 + 2 de catálogos + constancia.
         $this->assertGreaterThanOrEqual(7, count($c->fresh()->dato('_codigos_firmado')));
+    }
+
+    public function test_clabe_obligatoria_si_se_paga_por_transferencia(): void
+    {
+        [$client] = $this->clienteConAdmin();
+        $this->subirPlantilla();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
+            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
+        ])->assertSessionHasErrors(['data.pago_clabe', 'data.pago_banco']);
+        $this->assertSame(0, Contract::count());
+    }
+
+    public function test_qr_del_contrato_completo_y_expediente(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $c = $this->contratoFirmado($client, $user);
+
+        $url = $c->urlVerificacion();
+        $this->get($url)->assertOk()->assertSee('Documento auténtico')->assertSee($c->signed_sha256);
+        // Sin el token del QR no muestra nada (no se pueden recorrer folios).
+        $this->get(route('verify.contract', ['folio' => $c->folio, 't' => 'otro']))->assertOk()->assertSee('No se puede verificar');
+
+        $p = $c->fresh()->progreso();
+        $this->assertSame('ine', $p['siguiente']['clave']);
+        $this->assertGreaterThan(50, $p['porcentaje']);
+        $this->actingAs($this->staff, 'consultant')->get(route('admin.contracts.show', $c))->assertOk()->assertSee('Recordárselo por correo');
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.remind', $c), ['tipo' => 'ine'])->assertSessionHas('status');
+        Mail::assertSent(CorreoCometax::class, fn ($m) => str_contains($m->asunto, 'solo falta tu INE'));
+    }
+
+    public function test_recordatorios_automaticos_respetan_espera_y_maximo(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $this->subirPlantilla();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
+            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'pago_clabe' => '012180001234567890', 'pago_banco' => 'BBVA', 'anexo_f' => 'no'],
+        ]);
+        $c = Contract::firstOrFail();
+
+        $this->artisan('cometax:recordatorios')->assertSuccessful();
+        $this->assertSame(0, $c->events()->where('event', 'recordatorio_enviado')->count()); // recién enviado: aún no
+
+        foreach ([4, 8, 12, 16] as $dias) {
+            $this->travel($dias === 4 ? 4 : 4)->days();
+            $this->artisan('cometax:recordatorios')->assertSuccessful();
+        }
+        $this->assertSame(3, $c->events()->where('event', 'recordatorio_enviado')->count()); // máximo 3
+    }
+
+    public function test_aviso_de_privacidad_publico_y_enlazado(): void
+    {
+        $this->get(route('privacy'))->assertOk()->assertSee('Aviso de privacidad')->assertSee('ARCO');
+        $this->get(route('account-request.create'))->assertSee(route('privacy'));
     }
 
     public function test_aprobar_dos_veces_no_da_403(): void
@@ -386,7 +441,7 @@ class ContratacionEnLineaTest extends TestCase
         $this->subirPlantilla();
         $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
             'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
-            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
+            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'pago_clabe' => '012180001234567890', 'pago_banco' => 'BBVA · Joseph', 'anexo_f' => 'no'],
         ]);
         $c = Contract::firstOrFail();
         $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), ['cli_id_numero' => '12345'] + $this->datosCliente())
@@ -424,7 +479,7 @@ class ContratacionEnLineaTest extends TestCase
         $this->subirPlantilla();
         $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
             'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
-            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
+            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'pago_clabe' => '012180001234567890', 'pago_banco' => 'BBVA · Joseph', 'anexo_f' => 'no'],
         ]);
         $c = Contract::firstOrFail();
 
@@ -486,7 +541,7 @@ class ContratacionEnLineaTest extends TestCase
         $this->subirPlantilla();
         $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
             'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
-            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
+            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'pago_clabe' => '012180001234567890', 'pago_banco' => 'BBVA · Joseph', 'anexo_f' => 'no'],
         ]);
         $c = Contract::firstOrFail();
         $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente());

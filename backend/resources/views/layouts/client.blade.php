@@ -72,6 +72,7 @@
       <form method="POST" action="{{ route('logout') }}" class="mt-3">@csrf
         <button class="w-full h-10 rounded-control border border-white/15 font-mono text-[11px] uppercase tracking-widest text-zinc-300 transition hover:border-white/30 hover:text-white">Salir</button>
       </form>
+      <a href="{{ route('privacy') }}" class="mt-3 block px-2 text-[11px] text-zinc-500 underline hover:text-white">Aviso de privacidad</a>
     </div>
   </aside>
 

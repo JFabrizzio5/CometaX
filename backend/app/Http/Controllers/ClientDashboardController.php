@@ -2,17 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\AttachIncidentEvidence;
 use App\Models\Announcement;
 use App\Models\Appointment;
 use App\Models\BlockedSlot;
+use App\Models\Incident;
 use App\Models\Project;
 use App\Models\ProjectActivity;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -85,7 +87,7 @@ class ClientDashboardController extends Controller
         $client = $this->client();
         $projects = $client->projects()->with('incidents')->orderBy('name')->get();
 
-        $incidents = \App\Models\Incident::whereIn('project_id', $projects->pluck('id'))
+        $incidents = Incident::whereIn('project_id', $projects->pluck('id'))
             ->with('project', 'assignee', 'attachments')->latest()->get();
 
         return view('client.incidents', [
@@ -113,7 +115,7 @@ class ClientDashboardController extends Controller
             'priority' => ['required', Rule::in(['baja', 'media', 'urgente'])],
         ]);
 
-        $incident = \App\Models\Incident::create([
+        $incident = Incident::create([
             ...$data,
             'status' => 'nuevo',
             'reporter_user_id' => auth()->id(),
@@ -121,14 +123,14 @@ class ClientDashboardController extends Controller
 
         // Evidencia opcional al reportar (imagen y/o enlace).
         if ($request->hasFile('image') || $request->filled('link')) {
-            app(\App\Actions\AttachIncidentEvidence::class)($incident, $request, 'cliente');
+            app(AttachIncidentEvidence::class)($incident, $request, 'cliente');
         }
 
         return redirect()->route('client.incidents')->with('status', 'Incidencia reportada. La revisamos pronto.');
     }
 
     /** El cliente adjunta evidencia (imagen o enlace) a una incidencia propia. */
-    public function addIncidentEvidence(Request $request, \App\Models\Incident $incident, \App\Actions\AttachIncidentEvidence $attach): RedirectResponse
+    public function addIncidentEvidence(Request $request, Incident $incident, AttachIncidentEvidence $attach): RedirectResponse
     {
         abort_unless($incident->project?->client_id === $this->client()->id, 403);
 
@@ -258,7 +260,7 @@ class ClientDashboardController extends Controller
 
         $destino = config('mail.from.address', 'cometax@cometax.click');
         $cuerpo = "Soporte · {$client->name}\n"
-            ."Usuario: ".auth()->user()->name." <".auth()->user()->email.">\n\n"
+            .'Usuario: '.auth()->user()->name.' <'.auth()->user()->email.">\n\n"
             ."Asunto: {$data['subject']}\n\n{$data['message']}\n";
 
         try {

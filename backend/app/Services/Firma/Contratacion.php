@@ -198,6 +198,10 @@ class Contratacion
 
     public function registrarVista(Contract $c, User $user): void
     {
+        // El equipo viendo «como cliente» no cuenta como que el cliente lo abrió.
+        if (session()->has('impersonator_consultant_id')) {
+            return;
+        }
         if (! $c->viewed_at) {
             $c->update(['viewed_at' => now()]);
             $this->bitacora->registrar($c, 'abierto_por_cliente', $user);
@@ -232,7 +236,9 @@ class Contratacion
     /** Vista previa con marca de agua, o copia limpia para imprimir y firmar a mano. */
     public function vistaPrevia(Contract $c, User $user, bool $paraFirmar = false): string
     {
-        $this->bitacora->registrar($c, $paraFirmar ? 'copia_para_firmar_descargada' : 'vista_previa_abierta', $user);
+        if (! session()->has('impersonator_consultant_id')) {
+            $this->bitacora->registrar($c, $paraFirmar ? 'copia_para_firmar_descargada' : 'vista_previa_abierta', $user);
+        }
 
         return $this->pdf->ejemplar($c->load('client', 'template'), $paraFirmar ? 'para_firmar' : 'vista_previa')['pdf'];
     }
@@ -348,11 +354,17 @@ class Contratacion
         if ($c->otp_expires_at->isPast()) {
             $falla('El código venció. Pide uno nuevo.');
         }
-        if ($c->otp_attempts >= config('cometax.firma.otp_intentos')) {
+        // Tope acumulado: pedir códigos nuevos no reinicia la cuenta de fallos del día.
+        $fallosDia = $c->events()->where('event', 'codigo_incorrecto')->where('created_at', '>=', now()->subDay())->count();
+        if ($fallosDia >= config('cometax.firma.otp_fallos_dia', 10)) {
+            $falla('Demasiados códigos equivocados hoy. Por seguridad, escríbenos a '.config('cometax.buzon').' para continuar.');
+        }
+        // Consumir el intento de forma atómica (dos peticiones a la vez no se saltan el límite).
+        $consumido = Contract::whereKey($c->id)->where('otp_attempts', '<', config('cometax.firma.otp_intentos'))->increment('otp_attempts');
+        if (! $consumido) {
             $falla('Demasiados intentos. Pide un código nuevo.');
         }
         if (! Hash::check(trim($codigo), $c->otp_hash)) {
-            $c->increment('otp_attempts');
             $this->bitacora->registrar($c, 'codigo_incorrecto', $user);
             $falla('El código no coincide.');
         }

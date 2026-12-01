@@ -14,9 +14,7 @@ class ConsultantSetPassword extends Notification
 {
     use Queueable;
 
-    public function __construct(public string $token)
-    {
-    }
+    public function __construct(public string $token) {}
 
     /** @return array<int, string> */
     public function via(object $notifiable): array

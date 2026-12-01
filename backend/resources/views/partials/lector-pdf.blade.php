@@ -39,7 +39,7 @@
     }
   }
 
-  pdfjsLib.getDocument(@json($url)).promise.then(async (doc) => {
+  pdfjsLib.getDocument({ url: @json($url), isEvalSupported: false }).promise.then(async (doc) => {
     caja.querySelector('[data-cargando]').remove();
     const ancho = caja.clientWidth - 16;
     for (let n = 1; n <= doc.numPages; n++) {

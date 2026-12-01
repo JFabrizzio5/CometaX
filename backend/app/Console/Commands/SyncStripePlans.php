@@ -41,6 +41,7 @@ class SyncStripePlans extends Command
 
             if ($plan->price_domiciliado_cents === null) {
                 $this->warn('  sin price_domiciliado_cents, se omite.');
+
                 continue;
             }
 

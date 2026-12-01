@@ -38,7 +38,7 @@
       </div>
       <div><label class="lbl">¿Qué necesitas?</label><textarea name="message" rows="4" class="inp" placeholder="En dos o tres líneas: tu sistema, tu problema o tu idea." required>{{ old('message') }}</textarea></div>
       <label class="flex items-start gap-3 text-xs text-zinc-400"><input type="checkbox" name="privacy" value="1" class="mt-0.5 accent-violet-500" @checked(old('privacy'))>
-        <span>Autorizo a CometaX a usar estos datos solo para responder mi solicitud y, si se aprueba, abrir mi cuenta. Acepto que las comunicaciones formales sean por correo.</span></label>
+        <span>Leí el <a href="{{ route('privacy') }}" target="_blank" class="text-white underline">aviso de privacidad</a> y autorizo a CometaX a usar estos datos para responder mi solicitud y, si se aprueba, abrir mi cuenta. Acepto que las comunicaciones formales sean por correo.</span></label>
       <button class="btn-pri h-12 w-full">Enviar solicitud</button>
     </form>
     <p class="mt-5 text-center text-sm text-zinc-400">¿Ya tienes cuenta? <a href="{{ route('login') }}" class="text-white underline underline-offset-4">Entra</a></p>

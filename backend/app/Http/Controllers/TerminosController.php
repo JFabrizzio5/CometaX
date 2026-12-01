@@ -36,6 +36,10 @@ class TerminosController extends Controller
     public function accept(Request $request, TermsVersion $version, Correos $correos): RedirectResponse
     {
         abort_unless($version->published_at, 404);
+        abort_unless($version->is(TermsVersion::current()), 403, 'Esa versión ya no es la vigente.');
+        if (auth()->user()->role !== 'admin') {
+            return back()->withErrors(['acepto' => 'Solo el administrador de la cuenta de tu empresa puede aceptar los términos.']);
+        }
         $request->validate(['acepto' => ['accepted']], ['acepto.accepted' => 'Marca la casilla para confirmar que los leíste y los aceptas.']);
         $client = auth()->user()->client;
 

@@ -8,6 +8,7 @@ use App\Models\Contract;
 use App\Models\ContractTemplate;
 use App\Models\Project;
 use App\Models\ProjectRequest;
+use App\Services\Correos;
 use App\Services\Firma\Bitacora;
 use App\Services\Firma\Contratacion;
 use App\Services\Firma\SelloCometax;
@@ -29,7 +30,7 @@ class ContratoAdminController extends Controller
 
     public function index(Request $request, SelloCometax $sello): View
     {
-        $q = Contract::with('client')->latest();
+        $q = Contract::with('client', 'events')->latest();
         if ($s = $request->query('estado')) {
             $q->where('status', $s);
         }
@@ -163,9 +164,10 @@ class ContratoAdminController extends Controller
             'data.extra_precio' => ['nullable', 'numeric', 'min:0'],
             'data.cobra' => ['required', Rule::in(['joseph', 'jose'])],
             'data.metodo' => ['required', Rule::in(['transferencia', 'efectivo', 'otro'])],
-            'data.pago_clabe' => ['nullable', 'digits:18'],
-            'data.pago_banco' => ['nullable', 'string', 'max:150'],
-            'data.pago_otro' => ['nullable', 'string', 'max:150'],
+            // Solo cuentan los pagos hechos como dice el bloque D: con transferencia, la cuenta es obligatoria.
+            'data.pago_clabe' => ['required_if:data.metodo,transferencia', 'nullable', 'digits:18'],
+            'data.pago_banco' => ['required_if:data.metodo,transferencia', 'nullable', 'string', 'max:150'],
+            'data.pago_otro' => ['required_if:data.metodo,otro', 'nullable', 'string', 'max:150'],
             'data.anexo_f' => ['required', Rule::in(['si', 'no'])],
             'data.condiciones_particulares' => ['nullable', 'string', 'max:1500'],
         ] : [
@@ -253,6 +255,19 @@ class ContratoAdminController extends Controller
         $this->flujo->rechazar($contract, auth('consultant')->user(), $data['motivo']);
 
         return back()->with('status', 'Le pedimos la corrección al cliente por correo.');
+    }
+
+    /** Recordatorio manual al cliente (lo que falta para firmar, su INE o el vencimiento). */
+    public function remind(Request $request, Contract $contract, Correos $correos, Bitacora $bitacora): RedirectResponse
+    {
+        $data = $request->validate(['tipo' => ['required', Rule::in(['firma', 'ine', 'vencimiento'])]]);
+        abort_if($data['tipo'] === 'vencimiento' && ! $contract->vigencia(), 422, 'Este contrato no tiene fechas de plan.');
+
+        $ok = $correos->recordatorio($contract, $data['tipo']);
+        $bitacora->registrar($contract, 'recordatorio_enviado', auth('consultant')->user(), ['tipo' => $data['tipo'], 'automatico' => false, 'correo' => $ok]);
+
+        return $ok ? back()->with('status', 'Recordatorio enviado al cliente.')
+            : back()->withErrors(['correo' => 'No salió el correo; revisa la configuración de correo.']);
     }
 
     public function cancel(Request $request, Contract $contract): RedirectResponse

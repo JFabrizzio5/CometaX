@@ -50,13 +50,34 @@ class VerificacionController extends Controller
         ]);
     }
 
+    /** QR del contrato completo: estado, anexos, huellas y bitácora. Requiere el token del QR. */
+    public function contract(Request $request, Bitacora $bitacora, SelloCometax $sello, string $folio): View
+    {
+        $c = Contract::where('folio', Str::upper($folio))->first();
+        $ok = $c && $c->dato('_token_verificacion') && hash_equals((string) $c->dato('_token_verificacion'), (string) $request->query('t'));
+
+        return view('verify-contract', [
+            'c' => $ok ? $c->load('termsVersion') : null,
+            'cadena' => $ok ? $bitacora->verificar($c) : null,
+            'huellaSello' => $sello->huella(),
+        ]);
+    }
+
     public function check(Request $request, Bitacora $bitacora, SelloCometax $sello): View
     {
         $request->validate(['archivo' => ['required', 'file', 'mimes:pdf', 'max:30720']], ['archivo.required' => 'Elige el PDF que quieres comprobar.']);
         $sha = hash_file('sha256', $request->file('archivo')->getRealPath());
 
-        $c = Contract::where('final_sha256', $sha)->orWhere('signed_sha256', $sha)
-            ->orWhere('source_sha256', $sha)->orWhere('uploaded_pdf_sha256', $sha)->first();
+        $c = Contract::where('final_sha256', $sha)->orWhere('signed_sha256', $sha)->orWhere('uploaded_pdf_sha256', $sha)->first();
+
+        // El documento enviado para revisar es el mismo para todos los clientes de esa plantilla:
+        // se reconoce, pero no se muestra de quién es ni prueba ninguna firma.
+        if (! $c && Contract::where('source_sha256', $sha)->exists()) {
+            return view('verify', ['resultado' => ['ok' => false, 'modo' => 'archivo', 'sha' => $sha,
+                'titulo' => 'Es el documento sin firmar que CometaX envía para revisión',
+                'detalle' => 'Este archivo no tiene la firma de ningún cliente, así que no acredita ningún contrato. Sube el ejemplar firmado o el final.'],
+                'folio' => '', 'codigo' => '', 'huellaSello' => $sello->huella()]);
+        }
 
         $tipo = match (true) {
             $c === null => null,

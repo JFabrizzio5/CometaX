@@ -5,18 +5,18 @@ use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AnnouncementAdminController;
 use App\Http\Controllers\Admin\AppointmentAdminController;
 use App\Http\Controllers\Admin\ClientAdminController;
-use App\Http\Controllers\Admin\ContratoAdminController;
-use App\Http\Controllers\Admin\MensajeAdminController;
-use App\Http\Controllers\Admin\PeticionProyectoAdminController;
-use App\Http\Controllers\Admin\SolicitudCuentaAdminController;
-use App\Http\Controllers\Admin\TerminosAdminController;
 use App\Http\Controllers\Admin\ConsultantAdminController;
+use App\Http\Controllers\Admin\ContratoAdminController;
 use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Admin\IncidentAdminController;
+use App\Http\Controllers\Admin\MensajeAdminController;
+use App\Http\Controllers\Admin\PeticionProyectoAdminController;
 use App\Http\Controllers\Admin\ProjectAdminController;
 use App\Http\Controllers\Admin\ReporteHorasController;
 use App\Http\Controllers\Admin\ReporteSolucionesController;
+use App\Http\Controllers\Admin\SolicitudCuentaAdminController;
 use App\Http\Controllers\Admin\SubscriptionOverviewController;
+use App\Http\Controllers\Admin\TerminosAdminController;
 use App\Http\Controllers\Admin\TimeEntryAdminController;
 use App\Http\Controllers\Auth\ClientAuthController;
 use App\Http\Controllers\Auth\GoogleController;
@@ -24,15 +24,15 @@ use App\Http\Controllers\BillingController;
 use App\Http\Controllers\ClientDashboardController;
 use App\Http\Controllers\ContrasenaClienteController;
 use App\Http\Controllers\ContratoClienteController;
+use App\Http\Controllers\DemoController;
+use App\Http\Controllers\HomeRedirectController;
 use App\Http\Controllers\MensajeController;
 use App\Http\Controllers\PeticionProyectoController;
 use App\Http\Controllers\ReporteClienteController;
 use App\Http\Controllers\SolicitudCuentaController;
+use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\TerminosController;
 use App\Http\Controllers\VerificacionController;
-use App\Http\Controllers\DemoController;
-use App\Http\Controllers\HomeRedirectController;
-use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Cashier\Http\Middleware\VerifyWebhookSignature;
 
@@ -55,9 +55,12 @@ Route::post('/contrasena/olvide', [ContrasenaClienteController::class, 'send'])-
 Route::get('/contrasena/{user}', [ContrasenaClienteController::class, 'form'])->middleware('signed')->name('password.client.form');
 Route::post('/contrasena/{user}', [ContrasenaClienteController::class, 'save'])->middleware(['signed', 'throttle:6,1'])->name('password.client.save');
 
+Route::view('/aviso-de-privacidad', 'privacy')->name('privacy');
+
 // Verificación pública de documentos firmados (por archivo o por código de hoja).
 Route::get('/verificar', [VerificacionController::class, 'show'])->middleware('throttle:30,1')->name('verify.show');
 Route::post('/verificar', [VerificacionController::class, 'check'])->middleware('throttle:10,1')->name('verify.check');
+Route::get('/verificar/contrato/{folio}', [VerificacionController::class, 'contract'])->middleware('throttle:30,1')->name('verify.contract');
 
 // Acceso demo (gateado por features.demo_login dentro del controller).
 Route::get('/demo', [DemoController::class, 'entrar'])->name('demo.entrar');
@@ -118,15 +121,15 @@ Route::middleware(['auth:web', 'verified'])->group(function () {
     Route::get('/mis-reportes', [ReporteClienteController::class, 'index'])->name('client.reports');
     Route::get('/mis-reportes/{report}', [ReporteClienteController::class, 'download'])->name('client.reports.download');
     Route::get('/mi-calendario', [ClientDashboardController::class, 'calendar'])->name('client.calendar');
-    Route::post('/citas/solicitar', [ClientDashboardController::class, 'requestMeeting'])->name('client.appointments.request');
+    Route::post('/citas/solicitar', [ClientDashboardController::class, 'requestMeeting'])->middleware('solo.cliente')->name('client.appointments.request');
     // Soporte ahora vive en la bandeja de mensajes.
     Route::redirect('/soporte', '/mensajes')->name('client.support');
 
     // Activar plan gratuito no depende de Stripe.
-    Route::post('/planes/{plan}/gratis', [BillingController::class, 'activarGratis'])->name('billing.gratis');
+    Route::post('/planes/{plan}/gratis', [BillingController::class, 'activarGratis'])->middleware('solo.cliente')->name('billing.gratis');
 
     // Facturación: se apaga sola con PAYMENTS_MAINTENANCE (payments.available).
-    Route::middleware('payments.available')->group(function () {
+    Route::middleware(['payments.available', 'solo.cliente'])->group(function () {
         Route::get('/planes', [BillingController::class, 'index'])->name('billing.planes');
         Route::post('/planes/{plan}/domiciliar', [BillingController::class, 'domiciliar'])->name('billing.domiciliar');
         Route::post('/planes/{plan}/unico', [BillingController::class, 'unico'])->name('billing.unico');
@@ -192,6 +195,7 @@ Route::middleware('staff')->prefix('admin')->name('admin.')->group(function () {
     Route::post('/contratos/{contract}/enviar', [ContratoAdminController::class, 'send'])->name('contracts.send');
     Route::post('/contratos/{contract}/aceptar', [ContratoAdminController::class, 'accept'])->name('contracts.accept');
     Route::post('/contratos/{contract}/corregir', [ContratoAdminController::class, 'reject'])->name('contracts.reject');
+    Route::post('/contratos/{contract}/recordar', [ContratoAdminController::class, 'remind'])->middleware('throttle:10,1')->name('contracts.remind');
     Route::post('/contratos/{contract}/cancelar', [ContratoAdminController::class, 'cancel'])->name('contracts.cancel');
     Route::get('/contratos/{contract}/archivo/{tipo}/{i?}', [ContratoAdminController::class, 'download'])->name('contracts.download');
 

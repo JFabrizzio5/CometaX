@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * Documento que el cliente firma en el portal: el contrato, una ficha de
@@ -113,6 +115,103 @@ class Contract extends Model
     public function dato(string $key, mixed $default = null): mixed
     {
         return data_get($this->data, $key, $default);
+    }
+
+    /**
+     * Avance hacia «vigente», paso por paso.
+     *
+     * @return array{pasos: array<int, array{clave: string, etiqueta: string, hecho: bool, fecha: ?Carbon}>, hechos: int, total: int, porcentaje: int, siguiente: ?array}
+     */
+    public function progreso(): array
+    {
+        $ev = $this->relationLoaded('events') ? $this->events : $this->events()->get();
+        $fecha = fn (string $e) => $ev->where('event', $e)->last()?->created_at;
+
+        $pasos = [['enviado', 'CometaX lo envió', $this->sent_at]];
+        $pasos[] = ['abierto', 'El cliente lo abrió', $this->viewed_at];
+        if ($this->isContract()) {
+            $pasos[] = ['datos', 'Llenó sus datos', $fecha('datos_capturados')];
+        }
+        $pasos[] = ['documento', 'Leyó el documento completo', $fecha('documento_leido')];
+        if ($this->terms_version_id) {
+            $pasos[] = ['terminos', 'Leyó los términos completos', $fecha('terminos_leidos')];
+        }
+        $pasos[] = ['firmado', 'Firmó', $this->signed_at];
+        if ($this->isContract()) {
+            $pasos[] = ['ine', 'CometaX recibió su INE', $fecha('ine_del_cliente_recibida_por_correo')];
+        }
+        $pasos[] = ['aceptado', 'CometaX lo aceptó (vigente)', $this->accepted_at];
+
+        // Si se pidió corrección, lo posterior a la firma anterior vuelve a contar desde cero.
+        $pasos = array_map(fn ($p) => ['clave' => $p[0], 'etiqueta' => $p[1], 'hecho' => (bool) $p[2], 'fecha' => $p[2]], $pasos);
+        if ($this->status === 'rechazado') {
+            foreach ($pasos as &$p) {
+                if (in_array($p['clave'], ['firmado', 'ine', 'aceptado'], true)) {
+                    $p['hecho'] = false;
+                }
+            }
+            unset($p);
+        }
+
+        // Un paso posterior cumplido implica los anteriores (p. ej. firmó sin que quedara «abierto»).
+        $visto = false;
+        for ($i = count($pasos) - 1; $i >= 0; $i--) {
+            $visto = $visto || $pasos[$i]['hecho'];
+            $pasos[$i]['hecho'] = $pasos[$i]['hecho'] || $visto;
+        }
+
+        $hechos = count(array_filter($pasos, fn ($p) => $p['hecho']));
+
+        return [
+            'pasos' => $pasos,
+            'hechos' => $hechos,
+            'total' => count($pasos),
+            'porcentaje' => (int) round($hechos / max(1, count($pasos)) * 100),
+            'siguiente' => collect($pasos)->firstWhere('hecho', false),
+        ];
+    }
+
+    /**
+     * Vigencia del plan: inicio, fin del plazo forzoso, días que faltan y fecha límite para
+     * avisar cambios (2 semanas antes, cláusula Cuarta). Null si no hay plan con fechas.
+     */
+    public function vigencia(): ?array
+    {
+        $inicio = $this->dato('plan_inicio');
+        $hasta = $this->dato('plan_hasta');
+        if (! $inicio || ! $hasta) {
+            return null;
+        }
+        $hoy = Carbon::today('America/Mexico_City');
+        $i = Carbon::parse($inicio, 'America/Mexico_City');
+        $h = Carbon::parse($hasta, 'America/Mexico_City');
+        $total = max(1, $i->diffInDays($h));
+
+        return [
+            'inicio' => $i,
+            'hasta' => $h,
+            'modalidad' => $this->dato('modalidad'),
+            'dias_restantes' => (int) $hoy->diffInDays($h, false),
+            'porcentaje' => (int) min(100, max(0, round($i->diffInDays($hoy, false) / $total * 100))),
+            'aviso_limite' => $h->copy()->addDay()->subDays(14),
+            'empezo' => $hoy->gte($i),
+        ];
+    }
+
+    /** Token para el QR del contrato completo: sin él, /verificar/contrato no muestra nada. */
+    public function tokenVerificacion(): string
+    {
+        if (! $this->dato('_token_verificacion')) {
+            $this->data = array_merge($this->data ?? [], ['_token_verificacion' => Str::random(24)]);
+            $this->saveQuietly();
+        }
+
+        return $this->dato('_token_verificacion');
+    }
+
+    public function urlVerificacion(): string
+    {
+        return route('verify.contract', ['folio' => $this->folio, 't' => $this->tokenVerificacion()]);
     }
 
     /** Hash del ejemplar más reciente: final si ya se aceptó; si no, el firmado. */

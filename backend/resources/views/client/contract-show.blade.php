@@ -32,6 +32,7 @@
 
   @if (! $contract->isSignable())
     {{-- ============================== Ya firmado / vigente ============================== --}}
+    <div class="mt-8">@include('partials.expediente', ['contract' => $contract, 'admin' => false])</div>
     <div class="mt-8 grid gap-6 lg:grid-cols-3">
       <section class="card lg:col-span-2">
         <h2 class="kicker">Estado</h2>
@@ -118,7 +119,7 @@
       {{-- ------------------------------ 1. Datos ------------------------------ --}}
       <form method="POST" action="{{ route('client.contracts.data', $contract) }}" class="mt-8 space-y-6" id="form-datos">
         @csrf @method('PUT')
-        <p class="text-sm text-zinc-400">Llena solo lo tuyo. Lo que ya pactaste con CometaX aparece fijo. Todo esto se imprime en la carátula del contrato; puedes cambiarlo hasta que firmes.</p>
+        <p class="text-sm text-zinc-400">Llena solo lo tuyo. Lo que ya pactaste con CometaX aparece fijo. Todo esto se imprime en la carátula del contrato; puedes cambiarlo hasta que firmes. Tratamos estos datos como dice el <a href="{{ route('privacy') }}" target="_blank" class="text-violet-300 underline">aviso de privacidad</a>.</p>
 
         <section class="card space-y-5">
           <div>

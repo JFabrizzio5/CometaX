@@ -128,7 +128,11 @@ class GeneradorPdf
             $pdf->useTemplate($tpl);
 
             if ($layout) {
-                $this->estamparCampos($pdf, $layout['campos'], $valores, $i);
+                // En lo que se firma, los campos vacíos se cancelan con «---» para que nadie los llene después.
+                $cancelar = in_array($modo, ['firmado', 'final', 'para_firmar'], true)
+                    ? ($modo === 'para_firmar' ? ['fecha_firma'] : [])
+                    : null;
+                $this->estamparCampos($pdf, $layout['campos'], $valores, $i, $cancelar);
             }
             if ($firmaPng && $firmaBox && (int) $firmaBox[0] === $i) {
                 [, $x, $y, $w, $h] = $firmaBox;
@@ -396,12 +400,28 @@ class GeneradorPdf
         return $v;
     }
 
-    private function estamparCampos(Fpdi $pdf, array $campos, array $valores, int $pagina): void
+    /**
+     * @param  array<int, string>|null  $cancelarVacios  null = no cancelar; lista = cancelar todos menos esos
+     */
+    private function estamparCampos(Fpdi $pdf, array $campos, array $valores, int $pagina, ?array $cancelarVacios = null): void
     {
         $pdf->SetTextColor(15, 23, 80);
 
         foreach ($campos as $nombre => [$p, $x, $y, $w, $h, $tipo]) {
-            if ($p !== $pagina || ! array_key_exists($nombre, $valores)) {
+            if ($p !== $pagina) {
+                continue;
+            }
+            $vacio = $tipo === 't' && trim((string) ($valores[$nombre] ?? '')) === '';
+            if ($vacio && $cancelarVacios !== null && ! in_array($nombre, $cancelarVacios, true)) {
+                $pdf->SetFont(self::FUENTE, '', 8);
+                $pdf->SetTextColor(110, 110, 110);
+                $pdf->SetXY($x + 2, $y);
+                $pdf->Cell($w - 4, min($h, 18), '---', 0, 0, 'L', false, '', 0, false, 'T', 'C');
+                $pdf->SetTextColor(15, 23, 80);
+
+                continue;
+            }
+            if (! array_key_exists($nombre, $valores)) {
                 continue;
             }
             $val = $valores[$nombre];
@@ -481,8 +501,11 @@ class GeneradorPdf
         $terms = $c->termsVersion;
         $verificar = route('verify.show', ['folio' => $c->folio]);
 
+        $qr = (new \TCPDF2DBarcode($c->urlVerificacion(), 'QRCODE,M'))->getBarcodePngData(4, 4, [0, 0, 0]);
         $html = $this->cabeceraHtml('Constancia de firma electrónica', $c->folio)
-            .'<p style="font-size:8.5pt;color:#444;">Esta constancia es parte integrante del documento y registra cómo, cuándo y por quién se firmó. Se genera automáticamente en el portal de CometaX.</p>'
+            .'<table cellpadding="4"><tr><td width="78%"><p style="font-size:8.5pt;color:#444;">Esta constancia es parte integrante del documento y registra cómo, cuándo y por quién se firmó. Se genera automáticamente en el portal de CometaX.</p>'
+            .'<p style="font-size:8.5pt;"><b>QR del contrato completo:</b> lleva a la página que muestra su estado, sus anexos, las huellas SHA-256 registradas y si la bitácora está íntegra. Cada hoja trae además su propio QR.</p></td>'
+            .'<td width="22%" align="right"><img src="@'.base64_encode($qr).'" width="90" height="90"></td></tr></table>'
 
             .'<h4>1. Documento</h4><table cellpadding="3" style="font-size:8.5pt;">'
             .$fila('Tipo', e($c->kindLabel()))
@@ -541,11 +564,11 @@ class GeneradorPdf
             .'b) El archivo completo se puede subir en esa misma página: su huella SHA-256 debe coincidir exactamente con la registrada. Cualquier cambio, por mínimo que sea, cambia la huella.<br>'
             .'c) El PDF está sellado digitalmente por CometaX'.($huella ? ' (certificado con huella SHA-256 '.$mono($huella).')' : '').'. Abierto en Adobe Acrobat Reader, el panel de firmas avisa si el documento se modificó después del sello.<br>'
             .'d) La huella del ejemplar y el último hash de la bitácora se enviaron por correo al firmante y al buzón de CometaX en el momento de la firma.</p>'
-            .'<p style="font-size:7.5pt;color:#666;">Fundamento: artículos 89, 89 bis, 90, 93 y 97 del Código de Comercio (mensajes de datos y firma electrónica); 1803 y 1834 bis del Código Civil Federal (consentimiento expreso por medios electrónicos); y la cláusula de firma e identificación de los firmantes del contrato.</p>';
+            .'<p style="font-size:7.5pt;color:#666;">Firma electrónica (no avanzada) acordada por las partes. Fundamento: artículos 89, 89 bis, 90, 90 bis, 93 y 93 bis del Código de Comercio (mensajes de datos, atribución, forma escrita e integridad); 1803 y 1834 bis del Código Civil Federal (consentimiento expreso por medios electrónicos); y la cláusula de firma e identificación de los firmantes del contrato. Las partes conservan este mensaje de datos en los términos del artículo 49 del Código de Comercio.</p>';
 
         $pdf->SetFont(self::FUENTE, '', 8.5);
         $pdf->writeHTML($html, true, false, true, false, '');
-        $pdf->write2DBarcode($verificar, 'QRCODE,M', $pdf->GetX(), $pdf->GetY() + 4, 70, 70, ['border' => false, 'padding' => 0, 'fgcolor' => [0, 0, 0], 'bgcolor' => false], 'N');
+        // Sin QR grande aquí: cada hoja ya trae el suyo y este caía solo en una hoja nueva.
 
         $pdf->SetAutoPageBreak(false, 0);
     }

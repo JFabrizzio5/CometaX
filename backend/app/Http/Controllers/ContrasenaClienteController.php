@@ -7,6 +7,7 @@ use App\Services\Correos;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -53,6 +54,8 @@ class ContrasenaClienteController extends Controller
         $user->forceFill([
             'password' => $data['password'],
             'email_verified_at' => $user->email_verified_at ?? now(),
+            // Invalida los «mantener sesión» de otros equipos (incluida la entrada con Google).
+            'remember_token' => Str::random(60),
         ])->save();
 
         Auth::guard('consultant')->logout();
