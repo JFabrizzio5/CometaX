@@ -59,7 +59,15 @@
         <div><label class="lbl">Método</label><select name="data[metodo]" class="inp" required><option value="transferencia" @selected($o('metodo') === 'transferencia')>Transferencia</option><option value="efectivo" @selected($o('metodo') === 'efectivo')>Efectivo contra recibo</option><option value="otro" @selected($o('metodo') === 'otro')>Otro</option></select></div>
         <div><label class="lbl">CLABE (opcional)</label><input name="data[pago_clabe]" value="{{ $o('pago_clabe') }}" class="inp" maxlength="18" inputmode="numeric" placeholder="Vacía = se notifica por correo"></div>
         <div><label class="lbl">Banco y titular (opcional)</label><input name="data[pago_banco]" value="{{ $o('pago_banco') }}" class="inp"></div>
-        <p class="sm:col-span-3 text-xs text-zinc-500">Si aún no tienen cuenta fija, deja la CLABE vacía: el contrato dirá que se notifica por correo de {{ config('cometax.buzon') }} después de la firma (nunca por WhatsApp). La mandas desde el expediente con «Enviar datos de pago» o al aceptar.</p>
+        @php $cuentasListas = collect(config('cometax.cuentas'))->filter(fn ($c) => $c['clabe'])->keys(); @endphp
+        <p class="sm:col-span-3 text-xs text-zinc-500">
+          @if ($cuentasListas->isNotEmpty())
+            Déjala vacía y se usa la cuenta configurada de quien cobra ({{ $cuentasListas->map(fn ($k) => config('cometax.prestadores.'.$k).' · termina en '.substr(config('cometax.cuentas.'.$k.'.clabe'), -4))->implode('; ') }}).
+          @else
+            Aún no hay cuentas configuradas: si la dejas vacía, el contrato dirá que se notifica por correo después de la firma.
+          @endif
+          Escribe otra solo si este cliente paga a una cuenta distinta. El contrato aclara que los cambios de cuenta solo valen por correo de {{ config('cometax.buzon') }}.
+        </p>
         <div><label class="lbl">Otro método (cuál)</label><input name="data[pago_otro]" value="{{ $o('pago_otro') }}" class="inp"></div>
         <div><label class="lbl">Condiciones particulares</label><select name="data[anexo_f]" class="inp"><option value="no">No aplica</option><option value="si" @selected($o('anexo_f') === 'si')>Sí, Anexo F</option></select></div>
         <div class="sm:col-span-3"><label class="lbl">Anexo F · condiciones particulares</label><textarea name="data[condiciones_particulares]" rows="3" class="inp">{{ $o('condiciones_particulares') }}</textarea></div>

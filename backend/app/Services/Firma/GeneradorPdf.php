@@ -138,6 +138,14 @@ class GeneradorPdf
                 [, $x, $y, $w, $h] = $firmaBox;
                 $pdf->Image('@'.$firmaPng, $x, $y, $w, $h, 'PNG', '', '', true, 300, '', false, false, 0, 'CM');
             }
+            $notaPago = $layout['nota_pago'] ?? null;
+            if ($notaPago && $notaPago[0] === $i && $c->dato('metodo') === 'transferencia') {
+                $pdf->SetFont(self::FUENTE, 'I', 5.6);
+                $pdf->SetTextColor(90, 30, 30);
+                $pdf->SetXY($notaPago[1], $notaPago[2]);
+                $pdf->Cell($notaPago[3], $notaPago[4], 'Si la cuenta cambia, se informa solo por correo desde '.config('cometax.buzon').' con copia a los dos prestadores. Cambios por WhatsApp o llamada no son válidos.', 0, 0, 'L', false, '', 1);
+                $pdf->SetTextColor(0, 0, 0);
+            }
             $nombreBox = $layout['firma_cliente_nombre'] ?? null;
             if (in_array($modo, ['firmado', 'final'], true) && $nombreBox && $nombreBox[0] === $i) {
                 $pdf->SetFont(self::FUENTE, '', 7);

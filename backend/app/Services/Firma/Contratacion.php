@@ -50,6 +50,13 @@ class Contratacion
 
             if ($kind === 'contrato') {
                 $data = array_merge(array_filter(config('cometax.contrato_defaults')), array_filter($data, fn ($v) => $v !== null && $v !== ''));
+
+                // Transferencia sin CLABE capturada: la cuenta configurada de quien cobra.
+                $cuenta = config('cometax.cuentas.'.($data['cobra'] ?? ''));
+                if (($data['metodo'] ?? '') === 'transferencia' && empty($data['pago_clabe']) && ! empty($cuenta['clabe'])) {
+                    $data['pago_clabe'] = $cuenta['clabe'];
+                    $data['pago_banco'] = $data['pago_banco'] ?? $cuenta['banco'].' · '.config('cometax.prestadores.'.$data['cobra']);
+                }
             }
 
             $c = Contract::create([

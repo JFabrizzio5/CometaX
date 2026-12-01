@@ -380,6 +380,20 @@ class ContratacionEnLineaTest extends TestCase
         $this->assertSame(2, $c->events()->where('event', 'datos_de_pago_notificados')->count());
     }
 
+    public function test_la_cuenta_configurada_de_quien_cobra_se_llena_sola(): void
+    {
+        config(['cometax.cuentas.jose' => ['clabe' => '000000000000000011', 'banco' => 'Banco Prueba']]);
+        [$client] = $this->clienteConAdmin();
+        $this->subirPlantilla();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'contrato',
+            'data' => ['cobra' => 'jose', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
+        ])->assertSessionHasNoErrors();
+        $c = Contract::firstOrFail();
+        $this->assertSame('000000000000000011', $c->dato('pago_clabe'));
+        $this->assertSame('Banco Prueba · José Ángel Soriano Aguilar', $c->dato('pago_banco'));
+    }
+
     public function test_qr_del_contrato_completo_y_expediente(): void
     {
         [$client, $user] = $this->clienteConAdmin();

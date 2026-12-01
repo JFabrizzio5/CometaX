@@ -13,6 +13,8 @@ return [
     'firma_cliente' => [11, 50, 396, 230, 64],
     // Debajo de «Nombre, cargo y empresa de quien firma».
     'firma_cliente_nombre' => [11, 43, 497, 241, 10],
+    // Renglón libre debajo de CLABE / banco (bloque D): regla para cambios de cuenta.
+    'nota_pago' => [2, 56, 550.5, 513, 7],
     'campos' => [
         'contrato_num' => [1, 43.5, 332.2, 168.5, 17.6, 't'],
         'ciudad_firma' => [1, 222.1, 332.2, 168.5, 17.6, 't'],

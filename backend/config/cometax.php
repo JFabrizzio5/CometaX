@@ -28,6 +28,14 @@ return [
         'jose' => 'José Ángel Soriano Aguilar',
     ],
 
+    // Cuenta para transferencias (SPEI) de cada prestador. La CLABE va en el .env (el repo es
+    // público). Al crear un contrato con transferencia se usa la de quien cobra; si cambia, se
+    // informa solo por correo desde el buzón con copia a los dos («Enviar datos de pago»).
+    'cuentas' => [
+        'joseph' => ['clabe' => env('COMETAX_CLABE_JOSEPH', ''), 'banco' => env('COMETAX_BANCO_JOSEPH', 'Nubank')],
+        'jose' => ['clabe' => env('COMETAX_CLABE_JOSE', ''), 'banco' => env('COMETAX_BANCO_JOSE', 'Nubank')],
+    ],
+
     // Valores por defecto de los campos que llena CometaX en el contrato.
     'contrato_defaults' => [
         'ciudad_firma' => env('COMETAX_CIUDAD_FIRMA', 'Ciudad de México'),
