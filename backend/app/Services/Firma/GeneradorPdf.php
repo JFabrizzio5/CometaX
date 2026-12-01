@@ -128,10 +128,9 @@ class GeneradorPdf
             $pdf->useTemplate($tpl);
 
             if ($layout) {
-                // En lo que se firma, los campos vacíos se cancelan con «---» para que nadie los llene después.
-                $cancelar = in_array($modo, ['firmado', 'final', 'para_firmar'], true)
-                    ? ($modo === 'para_firmar' ? ['fecha_firma'] : [])
-                    : null;
+                // Los campos vacíos se cancelan con «---» para que nadie los llene después (también en
+                // la vista previa, así el cliente ve cómo queda). La fecha de firma se llena al firmar.
+                $cancelar = in_array($modo, ['firmado', 'final'], true) ? [] : ['fecha_firma'];
                 $this->estamparCampos($pdf, $layout['campos'], $valores, $i, $cancelar);
             }
             if ($firmaPng && $firmaBox && (int) $firmaBox[0] === $i) {
@@ -149,6 +148,7 @@ class GeneradorPdf
                 $pdf->Cell($notaPago[3], $notaPago[4], $nota, 0, 0, 'L', false, '', 1);
                 $pdf->SetTextColor(0, 0, 0);
             }
+            $this->estamparTestigo($pdf, $c, $modo, $layout, $i);
             $nombreBox = $layout['firma_cliente_nombre'] ?? null;
             if (in_array($modo, ['firmado', 'final'], true) && $nombreBox && $nombreBox[0] === $i) {
                 $pdf->SetFont(self::FUENTE, '', 7);
@@ -193,6 +193,39 @@ class GeneradorPdf
         $paginas = $pdf->getNumPages(); // Output() destruye el objeto
 
         return ['pdf' => $pdf->Output('', 'S'), 'paginas' => $paginas, 'codigos' => $codigos];
+    }
+
+    /**
+     * Línea «TESTIGO (OPCIONAL)»: con testigo lleva su firma y su nombre; sin testigo se cancela
+     * en el ejemplar firmado para que nadie la llene después. En la vista previa queda en blanco.
+     */
+    private function estamparTestigo(Fpdi $pdf, Contract $c, string $modo, ?array $layout, int $pagina): void
+    {
+        $box = $layout['firma_testigo'] ?? null;
+        $nombreBox = $layout['firma_testigo_nombre'] ?? null;
+        // Con PDF subido, el testigo (si lo hubo) firmó en papel: se respeta lo que trae ese PDF.
+        if (! $box || (int) $box[0] !== $pagina || ! in_array($modo, ['firmado', 'final'], true) || $c->signature_method === 'pdf') {
+            return;
+        }
+        $testigo = $c->dato('_testigo');
+        $png = ! empty($testigo['path']) && Storage::disk('local')->exists($testigo['path']) ? Storage::disk('local')->get($testigo['path']) : null;
+        [, $x, $y, $w, $h] = $box;
+
+        if ($png) {
+            $pdf->Image('@'.$png, $x, $y, $w, $h, 'PNG', '', '', true, 300, '', false, false, 0, 'CM');
+        } else {
+            $pdf->SetFont(self::FUENTE, '', 9);
+            $pdf->SetTextColor(110, 110, 110);
+            $pdf->SetXY($x, $y + $h - 16);
+            $pdf->Cell($w, 14, '-------------------- Sin testigo --------------------', 0, 0, 'C');
+        }
+        if ($nombreBox) {
+            $pdf->SetFont(self::FUENTE, '', 7);
+            $pdf->SetTextColor(15, 23, 80);
+            $pdf->SetXY($nombreBox[1], $nombreBox[2]);
+            $pdf->Cell($nombreBox[3], $nombreBox[4], $png ? (string) $testigo['nombre'] : '---', 0, 0, 'C', false, '', 1);
+        }
+        $pdf->SetTextColor(0, 0, 0);
     }
 
     /** Rótulo del anexo arriba de la hoja, sobre fondo blanco para que se lea en cualquier diseño. */
@@ -535,7 +568,9 @@ class GeneradorPdf
             .$fila('Título', e($c->title))
             .$fila('Hojas del documento enviado', (string) $c->source_pages)
             .$fila('Huella del documento enviado', $mono('SHA-256 '.$c->source_sha256))
-            .($terms ? $fila('Términos y condiciones', 'Versión '.e($terms->version).' · incluidos como Anexo G de este documento<br>'.$mono('SHA-256 '.$terms->sha256)) : '')
+            .($terms ? $fila('Términos y condiciones', 'Versión '.e($terms->version).' · incluidos como Anexo G de este documento'
+                .(($leidos = $evento('terminos_leidos')) ? '<br>Leídos completos y aceptados por el firmante antes de capturar sus datos, el '.$f($leidos->created_at).' ('.(int) ($leidos->details['segundos_leyendo'] ?? 0).' s de lectura)' : '')
+                .'<br>'.$mono('SHA-256 '.$terms->sha256)) : '')
             .collect((array) $c->dato('_anexos', []))->map(fn ($a) => $fila('Anexo '.$a['letra'].' · '.$a['nombre'], 'Incluido en este documento<br>'.$mono('SHA-256 '.$a['sha256'])))->implode('')
             .$fila('Enviado al cliente', $f($c->sent_at))
             .'</table>'
@@ -560,6 +595,16 @@ class GeneradorPdf
 
         if ($firmaPng) {
             $html .= '<p style="font-size:8pt;color:#666;">Firma registrada:</p><img src="@'.base64_encode($firmaPng).'" height="55">';
+        }
+        $testigo = $c->dato('_testigo');
+        if (isset($c->template?->layoutMap()['firma_testigo']) && $c->kind === 'contrato') {
+            $html .= '<table cellpadding="3" style="font-size:8.5pt;">'
+                .$fila('Testigo', match (true) {
+                    ! empty($testigo['nombre']) => e($testigo['nombre']).' · firmó en el mismo acto, en el portal, junto al firmante<br>'.$mono('SHA-256 '.$testigo['sha256']),
+                    $c->signature_method === 'pdf' => 'El que aparezca firmado en el PDF que subió el cliente, si lo hay',
+                    default => 'Sin testigo (es opcional; la línea quedó cancelada)',
+                })
+                .'</table>';
         }
 
         $html .= '<h4>4. Consentimiento</h4><p style="font-size:8pt;">'.nl2br(e((string) $c->dato('_consentimiento', '—'))).'</p>'

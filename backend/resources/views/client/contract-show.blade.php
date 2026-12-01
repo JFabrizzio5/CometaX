@@ -96,11 +96,13 @@
 
   @else
     {{-- ============================== Pasos para firmar ============================== --}}
-    <ol class="mt-8 grid gap-2 sm:grid-cols-{{ count($pasos) }}">
+    @include('partials.plan-contrato')
+
+    <ol class="mt-6 grid gap-2 sm:grid-cols-{{ count($pasos) }}">
       @foreach ($pasos as $k => $label)
         @php $n++; $activo = $k === $paso; $hecho = array_search($k, array_keys($pasos)) < array_search($paso, array_keys($pasos)); @endphp
         <li>
-          <a href="{{ $faltantes && $k !== 'datos' ? '#' : route('client.contracts.show', [$contract, 'paso' => $k]) }}"
+          <a href="{{ in_array($k, $alcanzables, true) ? route('client.contracts.show', [$contract, 'paso' => $k]) : '#' }}"
              class="flex items-center gap-3 rounded-card border px-4 py-3 transition {{ $activo ? 'border-violet-400/60 bg-violet-500/15' : 'border-white/10 bg-white/[0.02] hover:border-white/25' }}">
             <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold {{ $activo ? 'bg-violet-500 text-white' : ($hecho ? 'bg-emerald-500/20 text-emerald-200' : 'bg-white/10 text-zinc-400') }}">{{ $hecho ? '✓' : $n }}</span>
             <span class="text-sm {{ $activo ? 'text-white font-medium' : 'text-zinc-400' }}">{{ $label }}</span>
@@ -330,7 +332,7 @@
         </section>
 
         <div class="flex flex-wrap items-center justify-end gap-3">
-          <p class="text-xs text-zinc-500">Todavía no firmas nada: el siguiente paso es revisar.</p>
+          <p class="text-xs text-zinc-500">Todavía no firmas nada: el siguiente paso es revisar el documento ya con tus datos.</p>
           <button class="btn-violet" @disabled($vistaCliente)>Guardar y revisar →</button>
         </div>
       </form>
@@ -358,7 +360,7 @@
           </div>
           @if ($documentoLeido)
             <p class="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">Ya lo leíste hasta el final.</p>
-            <a href="{{ route('client.contracts.show', [$contract, 'paso' => $terms ? 'terminos' : 'firmar']) }}" class="btn-violet w-full h-12">Continuar →</a>
+            <a href="{{ route('client.contracts.show', [$contract, 'paso' => 'firmar']) }}" class="btn-violet w-full h-12">Continuar →</a>
           @else
             <form method="POST" action="{{ route('client.contracts.doc-read', $contract) }}" class="card space-y-4">
               @csrf
@@ -385,7 +387,8 @@
         <aside class="space-y-4">
           <div class="card text-sm">
             <h2 class="text-lg font-semibold">Términos y condiciones v{{ $terms->version }}</h2>
-            <p class="mt-2 text-zinc-300">Forman parte de tu {{ mb_strtolower($contract->kindLabel()) }}. Para poder firmar tienes que leerlos <b>hasta el final</b>.</p>
+            <p class="mt-2 text-zinc-300">Son la versión vigente y forman parte de tu {{ mb_strtolower($contract->kindLabel()) }} (Anexo G). Es el <b>primer paso</b>: léelos <b>hasta el final</b> antes de llenar tus datos.</p>
+            <p class="mt-2 text-zinc-400">Aplican a todos los planes ({{ collect(config('cometax.planes'))->pluck('nombre')->implode(', ') }}); lo que cambia de un plan a otro (horas, alcance y precio) viene en el catálogo de planes, arriba.</p>
             <ul class="mt-3 space-y-1.5 text-zinc-400">
               <li>• Qué incluye y qué no incluye tu plan.</li>
               <li>• Cómo y cuándo se paga, y qué pasa si hay atraso.</li>
@@ -393,11 +396,11 @@
               <li>• Datos personales, seguridad y responsabilidades.</li>
             </ul>
             @if ($terminosLeidos)
-              <p class="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-emerald-200">Ya los leíste hasta el final.</p>
+              <p class="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-emerald-200">Ya los leíste hasta el final y los aceptaste para {{ $contract->folio }}.</p>
             @endif
           </div>
           @if ($terminosLeidos)
-            <a href="{{ route('client.contracts.show', [$contract, 'paso' => 'firmar']) }}" class="btn-violet h-12 w-full">Continuar a firmar →</a>
+            <a href="{{ route('client.contracts.show', [$contract, 'paso' => $contract->isContract() ? 'datos' : 'revisar']) }}" class="btn-violet h-12 w-full">Continuar →</a>
           @else
             <form method="POST" action="{{ route('client.contracts.terms-read', $contract) }}" class="card space-y-4">
               @csrf
@@ -405,10 +408,10 @@
               <input type="hidden" name="paginas" data-lectura-paginas="terminos">
               <label class="flex items-start gap-3 text-sm text-zinc-300">
                 <input type="checkbox" name="lei_terminos" value="1" class="mt-1 accent-violet-500 opacity-50" disabled data-requiere-lectura="terminos">
-                <span>Leí los Términos y condiciones v{{ $terms->version }} completos.</span>
+                <span><b class="text-white">Confirmo que leí completos y acepto</b> los Términos y condiciones v{{ $terms->version }}, a los que queda ligado {{ $contract->isContract() ? 'el contrato' : 'el documento' }} <b class="text-white">{{ $contract->folio }}</b> como su Anexo G.</span>
               </label>
-              <button class="btn-violet h-12 w-full opacity-50" disabled data-requiere-lectura="terminos" @disabled($vistaCliente)>Continuar a firmar →</button>
-              <p class="text-xs text-zinc-500">Se habilita al llegar a la última página. Queda registrado en la constancia de tu firma.</p>
+              <button class="btn-violet h-12 w-full opacity-50" disabled data-requiere-lectura="terminos" @disabled($vistaCliente)>Acepto y continúo →</button>
+              <p class="text-xs text-zinc-500">Se habilita al llegar a la última página. Tu aceptación queda registrada en la constancia de tu firma.</p>
             </form>
           @endif
         </aside>
@@ -445,13 +448,41 @@
                   <span id="lienzo-estado" class="text-xs text-zinc-500">Aún no has firmado.</span>
                   <button type="button" id="borrar" class="btn h-9">Borrar y repetir</button>
                 </div>
+
+                @if ($contract->isContract())
+                  {{-- Testigo opcional: firma en el mismo acto y en este mismo portal. --}}
+                  <div class="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+                    <label class="flex items-start gap-3 text-sm text-zinc-300">
+                      <input type="checkbox" name="con_testigo" value="1" id="con_testigo" class="mt-1 accent-violet-500" @checked(old('con_testigo'))>
+                      <span><b class="text-white">Agregar un testigo</b> (opcional). Firma aquí mismo, junto a ti. Si no lo agregas, la línea «Testigo» sale cancelada.</span>
+                    </label>
+                    <div id="bloque-testigo" class="mt-4 hidden space-y-3">
+                      <div>
+                        <label class="lbl" for="testigo_nombre">Nombre completo del testigo</label>
+                        <input id="testigo_nombre" name="testigo_nombre" value="{{ old('testigo_nombre') }}" maxlength="150" class="inp @error('testigo_nombre') !border-red-400 @enderror" placeholder="Nombre y apellidos">
+                        @error('testigo_nombre') <p class="mt-1 text-xs text-red-300">{{ $message }}</p> @enderror
+                      </div>
+                      <div class="relative rounded-2xl border border-dashed border-white/25 bg-white">
+                        <canvas id="lienzo-testigo" class="block h-40 w-full touch-none rounded-2xl"></canvas>
+                        <div class="pointer-events-none absolute inset-x-8 bottom-10 border-b border-zinc-300"></div>
+                        <span class="pointer-events-none absolute bottom-3 left-8 text-xs text-zinc-400">Testigo</span>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <span id="lienzo-testigo-estado" class="text-xs text-zinc-500">El testigo aún no firma.</span>
+                        <button type="button" id="borrar-testigo" class="btn h-9">Borrar y repetir</button>
+                      </div>
+                      @error('testigo_png') <p class="text-xs text-red-300">{{ $message }}</p> @enderror
+                      <input type="hidden" name="testigo_png" id="testigo_png">
+                    </div>
+                  </div>
+                @endif
               </div>
 
               <div data-panel="pdf" class="mt-5 hidden space-y-3 text-sm">
                 <p class="text-zinc-400">Úsalo si prefieres firmar en papel y escanearlo, o con tu e.firma del SAT.</p>
                 <ol class="list-decimal space-y-1 pl-5 text-zinc-300">
                   <li><a class="text-violet-300 underline" href="{{ route('client.contracts.preview', [$contract, 'modo' => 'firmar']) }}">Descarga tu copia para firmar</a> (ya trae tus datos).</li>
-                  <li>Fírmala en la línea «EL CLIENTE» y rubrica cada hoja al margen.</li>
+                  <li>Fírmala en la línea «EL CLIENTE» y rubrica cada hoja al margen. Si firma un testigo, que lo haga en su línea con su nombre; si no, táchala.</li>
                   <li>Súbela aquí completa, en un solo PDF.</li>
                 </ol>
                 <input type="file" name="pdf_firmado" accept="application/pdf" class="block w-full text-sm text-zinc-300 file:mr-4 file:rounded-control file:border-0 file:bg-white file:px-4 file:py-2 file:text-sm file:font-semibold file:text-black">
@@ -480,7 +511,7 @@
             <section class="card space-y-3">
               <h2 class="text-lg font-semibold">{{ $contract->isContract() ? '3' : '2' }}. Confirma</h2>
               <label class="flex items-start gap-3 text-sm text-zinc-300"><input type="checkbox" name="acepto_leer" value="1" class="mt-1 accent-violet-500" @checked(old('acepto_leer'))>
-                <span>Leí completo «{{ $contract->title }}»{{ $terms ? ' y los Términos y condiciones v'.$terms->version.' (los leíste hasta el final en el paso anterior)' : '' }}, y los datos que capturé son verdaderos.</span></label>
+                <span>Leí completo «{{ $contract->title }}»{{ $terms ? ' y los Términos y condiciones v'.$terms->version.' (los leíste hasta el final en el primer paso)' : '' }}, y los datos que capturé son verdaderos.</span></label>
               <label class="flex items-start gap-3 text-sm text-zinc-300"><input type="checkbox" name="acepto_firma" value="1" class="mt-1 accent-violet-500" @checked(old('acepto_firma'))>
                 <span>Acepto firmar por medios electrónicos y reconozco que esta firma vale igual que mi firma autógrafa (arts. 89 y 93 del Código de Comercio y 1803 y 1834 bis del Código Civil Federal).</span></label>
             </section>
@@ -526,7 +557,7 @@
     const seccion = omitir.closest('[data-si]');
     const activo = !omitir.checked && !(seccion && seccion.classList.contains('hidden'));
     cuerpo.classList.toggle('opacity-40', omitir.checked);
-    cuerpo.querySelectorAll('input').forEach(i => { i.disabled = omitir.checked; });
+    cuerpo.querySelectorAll('input, select').forEach(i => { i.disabled = omitir.checked; });
     cuerpo.querySelectorAll('[data-obligatorio]').forEach(i => { i.required = activo; });
   }
   document.addEventListener('change', pintar);
@@ -558,27 +589,22 @@
   tipo.addEventListener('change', pintar); num.addEventListener('input', pintar); pintar();
 })();
 
-// Firma con mouse, trackpad o dedo.
-(function () {
-  const form = document.getElementById('form-firma');
-  if (!form) return;
-  const canvas = document.getElementById('lienzo');
+// Firma con mouse, trackpad o dedo (la del cliente y, si hay, la del testigo).
+function padDeFirma(canvas, estado, borrar, textos) {
   const ctx = canvas.getContext('2d');
-  const estado = document.getElementById('lienzo-estado');
-  const metodo = document.getElementById('metodo');
   // «trazos» es la longitud total dibujada, en px: mide firma real, no clics sueltos.
   let trazos = 0, dibujando = false, ultimo = null, anchoPrevio = 0;
-
   function ajustar() {
     const r = canvas.getBoundingClientRect(), dpr = Math.max(window.devicePixelRatio || 1, 2);
+    if (!r.width) return;
     anchoPrevio = r.width;
     canvas.width = r.width * dpr; canvas.height = r.height * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1e2a78';
-    trazos = 0; estado.textContent = 'Aún no has firmado.';
+    trazos = 0; estado.textContent = textos.vacio; estado.className = 'text-xs text-zinc-500';
   }
   const punto = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, p: e.pressure || 0.5 }; };
-  canvas.addEventListener('pointerdown', e => { dibujando = true; ultimo = punto(e); canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointerdown', e => { if (!anchoPrevio) ajustar(); dibujando = true; ultimo = punto(e); canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => {
     if (!dibujando) return;
     const p = punto(e);
@@ -587,29 +613,59 @@
     trazos += Math.hypot(p.x - ultimo.x, p.y - ultimo.y);
     ultimo = p;
   });
-  const soltar = () => { if (dibujando && trazos) estado.textContent = 'Firma lista. Si no te gustó, bórrala y repítela.'; dibujando = false; };
+  const soltar = () => { if (dibujando && trazos) { estado.textContent = textos.listo; estado.className = 'text-xs text-zinc-500'; } dibujando = false; };
   canvas.addEventListener('pointerup', soltar); canvas.addEventListener('pointerleave', soltar);
-  document.getElementById('borrar').addEventListener('click', ajustar);
+  borrar.addEventListener('click', ajustar);
   // En celulares el navegador dispara «resize» al esconder su barra: solo se
   // reajusta (y se borra) si de verdad cambió el ancho del recuadro.
-  window.addEventListener('resize', () => { if (Math.abs(canvas.getBoundingClientRect().width - anchoPrevio) > 2) ajustar(); });
+  window.addEventListener('resize', () => { const w = canvas.getBoundingClientRect().width; if (w && Math.abs(w - anchoPrevio) > 2) ajustar(); });
   ajustar();
+  return {
+    ajustar,
+    completa: () => trazos >= 150,
+    aviso: t => { estado.textContent = t; estado.className = 'text-xs text-red-300'; },
+    // Se exporta a un tamaño fijo y con fondo transparente para ponerla sobre el PDF.
+    png: () => { const out = document.createElement('canvas'); out.width = 900; out.height = Math.round(900 * canvas.height / canvas.width); out.getContext('2d').drawImage(canvas, 0, 0, out.width, out.height); return out.toDataURL('image/png'); },
+  };
+}
+
+(function () {
+  const form = document.getElementById('form-firma');
+  if (!form) return;
+  const metodo = document.getElementById('metodo');
+  const firma = padDeFirma(document.getElementById('lienzo'), document.getElementById('lienzo-estado'), document.getElementById('borrar'),
+    { vacio: 'Aún no has firmado.', listo: 'Firma lista. Si no te gustó, bórrala y repítela.' });
+
+  // Testigo opcional: el recuadro se prepara al mostrarse (oculto no tiene medidas).
+  const conTestigo = document.getElementById('con_testigo'), bloqueTestigo = document.getElementById('bloque-testigo');
+  let testigo = null;
+  function pintarTestigo() {
+    if (!conTestigo) return;
+    bloqueTestigo.classList.toggle('hidden', !conTestigo.checked);
+    document.getElementById('testigo_nombre').required = conTestigo.checked && metodo.value === 'trazo';
+    if (conTestigo.checked && !testigo) {
+      testigo = padDeFirma(document.getElementById('lienzo-testigo'), document.getElementById('lienzo-testigo-estado'), document.getElementById('borrar-testigo'),
+        { vacio: 'El testigo aún no firma.', listo: 'Firma del testigo lista.' });
+    }
+  }
+  if (conTestigo) { conTestigo.addEventListener('change', pintarTestigo); pintarTestigo(); }
 
   function elegir(m) {
     metodo.value = m;
     document.querySelectorAll('[data-panel]').forEach(p => p.classList.toggle('hidden', p.dataset.panel !== m));
     document.querySelectorAll('[data-metodo]').forEach(b => b.className = 'rounded-control px-4 py-1.5 ' + (b.dataset.metodo === m ? 'bg-white text-black font-medium' : 'text-zinc-400'));
+    pintarTestigo();
   }
   document.querySelectorAll('[data-metodo]').forEach(b => b.addEventListener('click', () => elegir(b.dataset.metodo)));
   elegir(metodo.value);
 
   form.addEventListener('submit', e => {
-    if (metodo.value === 'trazo') {
-      if (trazos < 150) { e.preventDefault(); estado.textContent = 'Dibuja tu firma completa antes de continuar.'; estado.className = 'text-xs text-red-300'; return; }
-      // Se exporta a un tamaño fijo y con fondo transparente para ponerla sobre el PDF.
-      const out = document.createElement('canvas'); out.width = 900; out.height = Math.round(900 * canvas.height / canvas.width);
-      out.getContext('2d').drawImage(canvas, 0, 0, out.width, out.height);
-      document.getElementById('firma_png').value = out.toDataURL('image/png');
+    if (metodo.value !== 'trazo') { if (conTestigo) conTestigo.checked = false; return; }
+    if (!firma.completa()) { e.preventDefault(); firma.aviso('Dibuja tu firma completa antes de continuar.'); return; }
+    document.getElementById('firma_png').value = firma.png();
+    if (conTestigo && conTestigo.checked) {
+      if (!testigo.completa()) { e.preventDefault(); testigo.aviso('Falta la firma completa del testigo.'); return; }
+      document.getElementById('testigo_png').value = testigo.png();
     }
   });
 

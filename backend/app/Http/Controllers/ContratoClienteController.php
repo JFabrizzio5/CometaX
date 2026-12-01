@@ -41,33 +41,36 @@ class ContratoClienteController extends Controller
         $this->flujo->registrarVista($contract, $user);
 
         $terms = $contract->termsVersion ?? TermsVersion::current();
-        $pasos = ($contract->isContract() ? ['datos' => 'Tus datos'] : [])
+        // Orden: primero los términos, luego los datos, la revisión del documento y la firma.
+        $pasos = ($terms ? ['terminos' => 'Lee los términos'] : [])
+            + ($contract->isContract() ? ['datos' => 'Tus datos'] : [])
             + ['revisar' => 'Revisa el documento']
-            + ($terms ? ['terminos' => 'Lee los términos'] : [])
             + ['firmar' => 'Firma'];
         $faltantes = $contract->isContract() ? $this->faltantes($contract) : [];
+        $terminosOk = ! $terms || $this->terminosLeidos($contract);
+        $documentoOk = $this->documentoLeido($contract);
+
+        // Hasta dónde puede avanzar: no se salta ningún paso.
+        $alcanzables = array_keys(array_filter([
+            'terminos' => (bool) $terms,
+            'datos' => $contract->isContract() && $terminosOk,
+            'revisar' => $terminosOk && ! $faltantes,
+            'firmar' => $terminosOk && ! $faltantes && $documentoOk,
+        ]));
         $paso = $request->query('paso');
-        if (! array_key_exists((string) $paso, $pasos)) {
-            $paso = $faltantes ? array_key_first($pasos) : 'revisar';
-        }
-        if ($paso !== 'datos' && $faltantes) {
-            $paso = 'datos';
-        }
-        // Ni términos ni firma sin haber leído el documento completo; ni firma sin los términos.
-        if (in_array($paso, ['terminos', 'firmar'], true) && ! $this->documentoLeido($contract)) {
-            $paso = 'revisar';
-        } elseif ($paso === 'firmar' && $terms && ! $this->terminosLeidos($contract)) {
-            $paso = 'terminos';
+        if (! in_array($paso, $alcanzables, true)) {
+            $paso = ! $terminosOk ? 'terminos' : ($faltantes ? 'datos' : 'revisar');
         }
 
         return view('client.contract-show', [
             'contract' => $contract->load('termsVersion', 'events'),
             'pasos' => $pasos,
             'paso' => $paso,
+            'alcanzables' => $alcanzables,
             'faltantes' => $faltantes,
             'terms' => $terms,
-            'terminosLeidos' => $this->terminosLeidos($contract),
-            'documentoLeido' => $this->documentoLeido($contract),
+            'terminosLeidos' => $terminosOk,
+            'documentoLeido' => $documentoOk,
             'puedeFirmar' => $user->role === 'admin',
             'bloqueados' => $contract->dato('_bloqueados', []),
             'planes' => config('cometax.planes'),
@@ -78,6 +81,9 @@ class ContratoClienteController extends Controller
     {
         $this->autorizar($contract);
         abort_unless($contract->isContract() && $contract->isSignable(), 403);
+        if ($this->faltanTerminos($contract)) {
+            return redirect()->route('client.contracts.show', [$contract, 'paso' => 'terminos'])->withErrors(['terminos' => 'Primero lee los términos y condiciones hasta el final.']);
+        }
 
         // Lo pactado por CometaX llega deshabilitado en el formulario: se toma de lo guardado.
         $request->merge(array_intersect_key($contract->data ?? [], array_flip($contract->dato('_bloqueados', []))));
@@ -218,6 +224,7 @@ class ContratoClienteController extends Controller
     {
         $this->autorizar($contract);
         abort_unless($contract->isSignable(), 403);
+        abort_if($this->faltanTerminos($contract), 403, 'Primero lee los términos y condiciones.');
         $data = $request->validate([
             'segundos' => ['required', 'integer', 'min:1'],
             'paginas' => ['required', 'integer', 'min:1'],
@@ -225,9 +232,8 @@ class ContratoClienteController extends Controller
         ], ['segundos.required' => 'Desplázate hasta la última hoja del documento para continuar.']);
 
         $this->flujo->registrarLecturaDocumento($contract, auth()->user(), (int) $data['segundos'], (int) $data['paginas']);
-        $terms = $contract->termsVersion ?? TermsVersion::current();
 
-        return redirect()->route('client.contracts.show', [$contract, 'paso' => $terms ? 'terminos' : 'firmar']);
+        return redirect()->route('client.contracts.show', [$contract, 'paso' => 'firmar']);
     }
 
     /** El cliente llegó al final de los términos en el lector: queda en la bitácora. */
@@ -235,7 +241,6 @@ class ContratoClienteController extends Controller
     {
         $this->autorizar($contract);
         abort_unless($contract->isSignable(), 403);
-        abort_unless($this->documentoLeido($contract), 403, 'Primero lee el documento completo.');
         $terms = $contract->termsVersion ?? TermsVersion::current();
         abort_unless($terms, 404);
 
@@ -245,12 +250,13 @@ class ContratoClienteController extends Controller
             'lei_terminos' => ['accepted'],
         ], [
             'segundos.required' => 'Desplázate hasta el final de los términos para continuar.',
-            'lei_terminos.accepted' => 'Confirma que leíste los términos.',
+            'lei_terminos.accepted' => 'Confirma que leíste y aceptas los términos ligados a este documento.',
         ]);
 
         $this->flujo->registrarLecturaTerminos($contract, auth()->user(), $terms, (int) $data['segundos'], (int) $data['paginas']);
 
-        return redirect()->route('client.contracts.show', [$contract, 'paso' => 'firmar']);
+        // Lo que sigue: sus datos (contrato) o revisar el documento.
+        return redirect()->route('client.contracts.show', [$contract, 'paso' => $contract->isContract() && $this->faltantes($contract) ? 'datos' : 'revisar']);
     }
 
     public function sendCode(Contract $contract): JsonResponse
@@ -277,16 +283,17 @@ class ContratoClienteController extends Controller
         if ($user->role !== 'admin') {
             return back()->withErrors(['firma' => 'Solo el administrador de la cuenta puede firmar.']);
         }
+        if ($this->faltanTerminos($contract)) {
+            return redirect()->route('client.contracts.show', [$contract, 'paso' => 'terminos'])->withErrors(['terminos' => 'Antes de firmar, lee los términos y condiciones hasta el final.']);
+        }
         if ($contract->isContract() && $this->faltantes($contract)) {
             return redirect()->route('client.contracts.show', [$contract, 'paso' => 'datos'])->withErrors(['datos' => 'Completa tus datos antes de firmar.']);
         }
         if (! $this->documentoLeido($contract)) {
             return redirect()->route('client.contracts.show', [$contract, 'paso' => 'revisar'])->withErrors(['documento' => 'Antes de firmar, lee el documento hasta la última hoja.']);
         }
-        if (($contract->termsVersion ?? TermsVersion::current()) && ! $this->terminosLeidos($contract)) {
-            return redirect()->route('client.contracts.show', [$contract, 'paso' => 'terminos'])->withErrors(['terminos' => 'Antes de firmar, lee los términos y condiciones hasta el final.']);
-        }
 
+        $conTestigo = $contract->isContract() && $request->input('metodo') === 'trazo' && $request->boolean('con_testigo');
         $data = $request->validate([
             'metodo' => ['required', Rule::in(['trazo', 'pdf'])],
             'firma_png' => ['required_if:metodo,trazo', 'nullable', 'string', 'max:900000'],
@@ -294,7 +301,20 @@ class ContratoClienteController extends Controller
             'acepto_leer' => ['accepted'],
             'acepto_firma' => ['accepted'],
             'codigo' => ['required', 'digits:6'],
+            // Testigo opcional (solo contratos y firma trazada en el portal).
+            'con_testigo' => ['nullable', 'boolean'],
+            'testigo_nombre' => [Rule::requiredIf($conTestigo), 'nullable', 'string', 'min:5', 'max:150', 'regex:/^[\pL\s.\'-]+$/u',
+                function ($attr, $valor, $fail) use ($contract) {
+                    if ($valor && mb_strtolower(trim($valor)) === mb_strtolower(trim((string) $contract->dato('cli_firmante')))) {
+                        $fail('El testigo tiene que ser otra persona, no quien firma.');
+                    }
+                }],
+            'testigo_png' => [Rule::requiredIf($conTestigo), 'nullable', 'string', 'max:900000'],
         ], [
+            'testigo_nombre.required' => 'Escribe el nombre completo del testigo.',
+            'testigo_nombre.regex' => 'El nombre del testigo solo lleva letras.',
+            'testigo_nombre.min' => 'Escribe el nombre completo del testigo.',
+            'testigo_png.required' => 'Falta la firma del testigo.',
             'firma_png.required_if' => 'Dibuja tu firma en el recuadro.',
             'pdf_firmado.required_if' => 'Sube el PDF firmado.',
             'acepto_leer.accepted' => 'Confirma que leíste el documento y los términos.',
@@ -306,11 +326,16 @@ class ContratoClienteController extends Controller
         $firma = $data['metodo'] === 'trazo'
             ? ['metodo' => 'trazo', 'png' => $this->pngDeFirma($data['firma_png'])]
             : ['metodo' => 'pdf', 'archivo' => $request->file('pdf_firmado')];
+        $testigo = null;
+        if ($conTestigo) {
+            $testigo = ['nombre' => preg_replace('/\s+/', ' ', trim($data['testigo_nombre'])), 'png' => $this->pngDeFirma($data['testigo_png'], 'testigo_png')];
+            $firma['testigo'] = $testigo;
+        }
 
         $this->flujo->firmar(
             // La INE no se sube al portal: llega por correo y CometaX confirma que la recibió al aceptar.
             $contract, $user, $data['codigo'], $firma, [],
-            $this->consentimiento($contract, $user, $data['metodo']), $request,
+            $this->consentimiento($contract, $user, $data['metodo'], $testigo['nombre'] ?? null), $request,
         );
 
         return redirect()->route('client.contracts.show', $contract)
@@ -332,6 +357,20 @@ class ContratoClienteController extends Controller
         return Storage::disk('local')->download($path, "{$contract->folio}-{$tipo}.pdf");
     }
 
+    /** Catálogo anexo (Anexo A) tal como se congeló al enviar este documento. */
+    public function annex(Contract $contract, string $clave): Response
+    {
+        $this->autorizar($contract);
+        $anexo = collect((array) $contract->dato('_anexos', []))->firstWhere('clave', $clave);
+        abort_unless($anexo && Storage::disk('local')->exists($anexo['path']), 404);
+
+        return response(Storage::disk('local')->get($anexo['path']), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$contract->folio.'-anexo-'.$anexo['letra'].'-'.$clave.'.pdf"',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
     // ------------------------------------------------------------------ apoyo
 
     private function autorizar(Contract $c): void
@@ -347,6 +386,11 @@ class ContratoClienteController extends Controller
         return $c->events()->where('event', 'documento_leido')->where('id', '>', $ultimaCaptura)->exists();
     }
 
+    private function faltanTerminos(Contract $c): bool
+    {
+        return ($c->termsVersion ?? TermsVersion::current()) !== null && ! $this->terminosLeidos($c);
+    }
+
     private function terminosLeidos(Contract $c): bool
     {
         return $c->events()->where('event', 'terminos_leidos')->exists();
@@ -360,16 +404,16 @@ class ContratoClienteController extends Controller
         return array_values(array_filter($req, fn ($k) => blank($c->dato($k))));
     }
 
-    private function pngDeFirma(string $dataUrl): string
+    private function pngDeFirma(string $dataUrl, string $campo = 'firma_png'): string
     {
         $bin = preg_match('#^data:image/png;base64,([A-Za-z0-9+/=]+)$#', $dataUrl, $m) ? base64_decode($m[1], true) : false;
         if ($bin === false || ! str_starts_with($bin, "\x89PNG") || strlen($bin) > 650000) {
-            throw ValidationException::withMessages(['firma_png' => 'La firma no se pudo leer. Bórrala y vuelve a dibujarla.']);
+            throw ValidationException::withMessages([$campo => 'La firma no se pudo leer. Bórrala y vuelve a dibujarla.']);
         }
 
         $img = @imagecreatefromstring($bin);
         if (! $img || imagesx($img) < 200) {
-            throw ValidationException::withMessages(['firma_png' => 'La firma no se pudo leer. Bórrala y vuelve a dibujarla.']);
+            throw ValidationException::withMessages([$campo => 'La firma no se pudo leer. Bórrala y vuelve a dibujarla.']);
         }
 
         // Una firma de verdad pinta una buena cantidad de puntos; un clic suelto no.
@@ -385,7 +429,7 @@ class ContratoClienteController extends Controller
         }
         if ($tinta < 60) {
             imagedestroy($img);
-            throw ValidationException::withMessages(['firma_png' => 'La firma está casi vacía. Dibújala completa.']);
+            throw ValidationException::withMessages([$campo => 'La firma está casi vacía. Dibújala completa.']);
         }
 
         // Se recorta el espacio vacío alrededor para que la firma llene su recuadro en el PDF.
@@ -409,7 +453,7 @@ class ContratoClienteController extends Controller
         return $bin;
     }
 
-    private function consentimiento(Contract $c, $user, string $metodo): string
+    private function consentimiento(Contract $c, $user, string $metodo, ?string $testigo = null): string
     {
         $t = $c->termsVersion ?? TermsVersion::current();
         $quien = $c->dato('cli_firmante') ?: $user->name;
@@ -422,7 +466,8 @@ class ContratoClienteController extends Controller
             .'Acepto firmar por medios electrónicos y reconozco que esta firma tiene la misma validez que mi firma autógrafa, '
             .'conforme a los artículos 89, 89 bis, 90, 90 bis y 93 del Código de Comercio y 1803 y 1834 bis del Código Civil Federal. '
             .($metodo === 'trazo' ? 'Reconozco como mía la firma que tracé en el portal. ' : 'Reconozco como mío el PDF firmado que subí al portal. ')
-            ."Confirmé mi identidad con un código de un solo uso enviado a {$user->email}.";
+            ."Confirmé mi identidad con un código de un solo uso enviado a {$user->email}."
+            .($testigo ? " Firma como testigo {$testigo}, presente en el acto, quien trazó su firma en el mismo portal." : '');
     }
 
     private function nombres(): array

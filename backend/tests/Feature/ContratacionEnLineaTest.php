@@ -248,12 +248,12 @@ class ContratacionEnLineaTest extends TestCase
         $this->assertSame('SOAA051118T78', $c->dato('p2_rfc'));
         $this->assertNull($c->dato('p1_regimen'));
 
-        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente());
-
-        // Ir directo a firmar lo regresa a los términos.
-        $this->actingAs($user, 'web')->get(route('client.contracts.show', [$c, 'paso' => 'firmar']))->assertOk()->assertSee('Lee los términos')->assertSee('hasta el final');
-
-        $this->leerDocumento($user, $c);
+        // Los términos van primero: sin leerlos no se capturan datos, no se lee el documento ni se firma.
+        $this->actingAs($user, 'web')->get(route('client.contracts.show', $c))->assertOk()->assertSee('primer paso')->assertSee('Lo que contratas');
+        $this->actingAs($user, 'web')->get(route('client.contracts.show', [$c, 'paso' => 'firmar']))->assertOk()->assertSee('hasta el final')->assertDontSee('Enviarme el código');
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente())->assertRedirect(route('client.contracts.show', [$c, 'paso' => 'terminos']));
+        $this->assertNull($c->fresh()->dato('cli_nombre'));
+        $this->actingAs($user, 'web')->post(route('client.contracts.doc-read', $c), ['segundos' => 120, 'paginas' => 11, 'lei_documento' => 1])->assertForbidden();
 
         $this->actingAs($user, 'web')->postJson(route('client.contracts.code', $c))->assertOk();
         $firma = ['metodo' => 'trazo', 'firma_png' => $this->firmaPng(), 'identificacion' => [UploadedFile::fake()->image('ine.jpg')],
@@ -264,9 +264,15 @@ class ContratacionEnLineaTest extends TestCase
         // Sin llegar al final (el lector no manda segundos) no cuenta.
         $this->actingAs($user, 'web')->post(route('client.contracts.terms-read', $c), ['lei_terminos' => 1])->assertSessionHasErrors('segundos');
 
+        // Leídos los términos, sigue capturar sus datos.
         $this->actingAs($user, 'web')->post(route('client.contracts.terms-read', $c), ['segundos' => 95, 'paginas' => 10, 'lei_terminos' => 1])
-            ->assertRedirect(route('client.contracts.show', [$c, 'paso' => 'firmar']));
+            ->assertRedirect(route('client.contracts.show', [$c, 'paso' => 'datos']));
         $this->assertSame(95, $c->events()->where('event', 'terminos_leidos')->first()->details['segundos_leyendo']);
+
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente())->assertSessionHasNoErrors();
+        // Ir directo a firmar sin leer el documento lo regresa a la revisión.
+        $this->actingAs($user, 'web')->get(route('client.contracts.show', [$c, 'paso' => 'firmar']))->assertOk()->assertSee('Léelo completo');
+        $this->leerDocumento($user, $c);
 
         $this->actingAs($user, 'web')->post(route('client.contracts.sign', $c), $firma)->assertSessionHasNoErrors();
         $this->assertSame('firmado', $c->fresh()->status);
@@ -296,11 +302,9 @@ class ContratacionEnLineaTest extends TestCase
         // El correo de envío lleva el documento y los términos vigentes.
         Mail::assertSent(CorreoCometax::class, fn ($m) => str_contains($m->asunto, 'listo para firmar') && count($m->attachments()) === 2);
 
-        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente());
-        // Sin leer el documento no se llega a términos.
-        $this->actingAs($user, 'web')->get(route('client.contracts.show', [$c, 'paso' => 'terminos']))->assertSee('Léelo completo');
-        $this->leerDocumento($user, $c);
         $this->actingAs($user, 'web')->post(route('client.contracts.terms-read', $c), ['segundos' => 60, 'paginas' => 3, 'lei_terminos' => 1]);
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente());
+        $this->leerDocumento($user, $c);
         $this->actingAs($user, 'web')->postJson(route('client.contracts.code', $c));
         $this->actingAs($user, 'web')->post(route('client.contracts.sign', $c), [
             'metodo' => 'trazo', 'firma_png' => $this->firmaPng(), 'acepto_leer' => 1, 'acepto_firma' => 1, 'codigo' => $this->codigoEnviado(),
@@ -742,5 +746,46 @@ class ContratacionEnLineaTest extends TestCase
         }
         $this->get(route('verify.show'))->assertOk();
         $this->get(route('password.client.request'))->assertOk();
+    }
+
+    public function test_testigo_opcional_firma_en_el_portal_y_sin_testigo_la_linea_se_cancela(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $this->subirPlantilla(true);
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
+            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'pago_clabe' => '012180001234567890', 'pago_banco' => 'BBVA · Joseph', 'anexo_f' => 'no'],
+        ])->assertSessionHasNoErrors();
+        $c = Contract::firstOrFail();
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente())->assertSessionHasNoErrors();
+        $this->leerDocumento($user, $c);
+        $this->actingAs($user, 'web')->get(route('client.contracts.show', [$c, 'paso' => 'firmar']))->assertSee('Agregar un testigo');
+        $this->actingAs($user, 'web')->postJson(route('client.contracts.code', $c))->assertOk();
+        $base = ['metodo' => 'trazo', 'firma_png' => $this->firmaPng(), 'acepto_leer' => 1, 'acepto_firma' => 1, 'codigo' => $this->codigoEnviado(), 'con_testigo' => 1];
+
+        // Con testigo hacen falta su nombre y su firma, y no puede ser quien firma.
+        $this->actingAs($user, 'web')->post(route('client.contracts.sign', $c), $base)->assertSessionHasErrors(['testigo_nombre', 'testigo_png']);
+        $this->actingAs($user, 'web')->post(route('client.contracts.sign', $c), $base + ['testigo_nombre' => $c->fresh()->dato('cli_firmante'), 'testigo_png' => $this->firmaPng()])
+            ->assertSessionHasErrors('testigo_nombre');
+
+        $this->actingAs($user, 'web')->post(route('client.contracts.sign', $c), $base + ['testigo_nombre' => 'Laura  Gómez Ruiz', 'testigo_png' => $this->firmaPng()])
+            ->assertSessionHasNoErrors();
+        $c->refresh();
+        $this->assertSame('firmado', $c->status);
+        $this->assertSame('Laura Gómez Ruiz', $c->dato('_testigo')['nombre']);
+        $this->assertTrue(Storage::disk('local')->exists($c->dato('_testigo')['path']));
+        $this->assertStringContainsString('Firma como testigo Laura Gómez Ruiz', $c->dato('_consentimiento'));
+        $ev = $c->events()->where('event', 'firmado_por_cliente')->first();
+        $this->assertSame('Laura Gómez Ruiz', $ev->details['testigo']);
+        $this->assertSame($c->dato('_testigo')['sha256'], $ev->details['testigo_firma_sha256']);
+        $this->assertTrue(app(Bitacora::class)->verificar($c)['ok']);
+    }
+
+    public function test_sin_testigo_queda_registrado_como_nulo(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $c = $this->contratoFirmado($client, $user, conMapa: true);
+        $this->assertNull($c->dato('_testigo'));
+        $this->assertNull($c->events()->where('event', 'firmado_por_cliente')->first()->details['testigo']);
     }
 }

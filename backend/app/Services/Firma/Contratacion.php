@@ -259,6 +259,8 @@ class Contratacion
             'segundos_leyendo' => $segundos,
             'paginas' => $paginas,
             'hasta_el_final' => true,
+            'acepta' => true,
+            'ligado_a' => $c->folio,
         ]);
     }
 
@@ -329,6 +331,18 @@ class Contratacion
                 'data' => array_merge($c->data ?? [], ['_consentimiento' => $consentimiento]),
             ];
 
+            // Testigo opcional: firma en el mismo acto, en el mismo portal. Sin testigo, la línea se cancela.
+            $testigo = null;
+            if ($firma['metodo'] === 'trazo' && ! empty($firma['testigo']['png'])) {
+                Storage::disk('local')->put("{$dir}/testigo.png", $firma['testigo']['png']);
+                $testigo = [
+                    'nombre' => $firma['testigo']['nombre'],
+                    'path' => "{$dir}/testigo.png",
+                    'sha256' => hash('sha256', $firma['testigo']['png']),
+                ];
+            }
+            $campos['data']['_testigo'] = $testigo;
+
             if ($firma['metodo'] === 'trazo') {
                 Storage::disk('local')->put("{$dir}/firma.png", $firma['png']);
                 $campos['signature_path'] = "{$dir}/firma.png";
@@ -349,6 +363,8 @@ class Contratacion
                 'pdf_subido_sha256' => $c->uploaded_pdf_sha256,
                 'identificaciones' => array_column($ids, 'sha256'),
                 'consentimiento_sha256' => hash('sha256', $consentimiento),
+                'testigo' => $testigo['nombre'] ?? null,
+                'testigo_firma_sha256' => $testigo['sha256'] ?? null,
             ], $request);
 
             $c->refresh()->load('events', 'client', 'template', 'termsVersion', 'signer');

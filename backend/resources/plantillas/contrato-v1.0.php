@@ -13,6 +13,9 @@ return [
     'firma_cliente' => [11, 50, 396, 230, 64],
     // Debajo de «Nombre, cargo y empresa de quien firma».
     'firma_cliente_nombre' => [11, 43, 497, 241, 10],
+    // Línea «TESTIGO (OPCIONAL)», a la derecha de la del cliente.
+    'firma_testigo' => [11, 333, 396, 230, 64],
+    'firma_testigo_nombre' => [11, 327, 497, 241, 10],
     // Renglón libre debajo de CLABE / banco (bloque D): regla para cambios de cuenta.
     'nota_pago' => [2, 56, 550.5, 513, 7],
     'campos' => [
