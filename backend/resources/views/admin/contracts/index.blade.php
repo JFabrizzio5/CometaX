@@ -132,7 +132,9 @@
             <td class="px-4 py-3 text-xs">
               @php $pr = $c->progreso(); $vg = $c->vigencia(); @endphp
               @if ($c->status === 'vigente' && $vg)
-                <span class="{{ $vg['dias_restantes'] <= 21 ? 'text-amber-200' : 'text-zinc-400' }}">{{ $vg['dias_restantes'] >= 0 ? 'faltan '.$vg['dias_restantes'].' días' : 'plazo mínimo cumplido' }}</span>
+                <span class="{{ ! $vg['minimo_cumplido'] && $vg['dias_restantes'] <= 21 ? 'text-amber-200' : 'text-zinc-400' }}">{{ $vg['minimo_cumplido']
+                    ? 'mes a mes · siguiente mes '.$vg['proximo_mes']->format('d/m')
+                    : ($vg['modalidad'] === 'congelado' ? 'se renueva en '.$vg['dias_restantes'].' días'.($vg['renovaciones'] ? ' · renovado '.$vg['renovaciones'].'×' : '') : 'faltan '.$vg['dias_restantes'].' días de mínimo') }}</span>
               @elseif (! in_array($c->status, ['cancelado', 'borrador'], true))
                 <div class="flex items-center gap-2"><div class="h-1.5 w-16 overflow-hidden rounded-full bg-white/10"><div class="h-full bg-violet-400" style="width: {{ $pr['porcentaje'] }}%"></div></div><span class="text-zinc-400">{{ $pr['porcentaje'] }} % · falta {{ mb_strtolower($pr['siguiente']['etiqueta'] ?? '') }}</span></div>
               @endif

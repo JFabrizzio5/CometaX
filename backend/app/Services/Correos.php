@@ -217,9 +217,20 @@ class Correos
             ],
             'vencimiento' => (function () use ($c) {
                 $v = $c->vigencia();
+                if ($v['minimo_cumplido']) {
+                    return [
+                        "{$c->folio}: tu siguiente mes empieza el ".$v['proximo_mes']->format('d/m/Y'),
+                        'Tu plan sigue mes a mes',
+                        [
+                            'Ya cumpliste el mínimo de 3 meses de **'.$this->md($c->title).'**: el plan sigue mes a mes sin que tengas que renovar nada.',
+                            'El siguiente mes empieza el **'.$v['proximo_mes']->format('d/m/Y').'**. Si quieres cancelar o cambiar de plan para ese mes, avísanos por correo y WhatsApp a más tardar el '.$v['aviso_limite']->format('d/m/Y').'.',
+                        ],
+                        ['Ver mi contrato', route('client.contracts.show', $c)],
+                    ];
+                }
 
                 return [
-                    "{$c->folio}: tu plazo vence el ".$v['hasta']->format('d/m/Y'),
+                    "{$c->folio}: tu plazo ".($v['modalidad'] === 'congelado' ? 'se renueva' : 'mínimo termina').' el '.$v['hasta']->copy()->addDays($v['modalidad'] === 'congelado' ? 1 : 0)->format('d/m/Y'),
                     'Tu plazo está por terminar',
                     [
                         'El plazo de **'.$this->md($c->title).'** termina el **'.$v['hasta']->format('d/m/Y').'** (faltan '.max(0, $v['dias_restantes']).' días).',

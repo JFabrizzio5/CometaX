@@ -17,6 +17,7 @@ use App\Services\Firma\Bitacora;
 use App\Services\Firma\SelloCometax;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use setasign\Fpdi\PdfParser\StreamReader;
@@ -793,5 +794,39 @@ class ContratacionEnLineaTest extends TestCase
             ->assertSee('textualmente');
         $this->assertNull($c->dato('_testigo'));
         $this->assertNull($c->events()->where('event', 'firmado_por_cliente')->first()->details['testigo']);
+    }
+
+    public function test_vigencia_precio_congelado_se_renueva_y_mes_a_mes_sigue_sin_renovar(): void
+    {
+        $c = new Contract(['data' => ['plan_inicio' => '2027-01-01', 'plan_hasta' => '2027-06-30', 'modalidad' => 'congelado']]);
+
+        Carbon::setTestNow(Carbon::parse('2027-06-20', 'America/Mexico_City'));
+        $v = $c->vigencia();
+        $this->assertSame(0, $v['renovaciones']);
+        $this->assertSame('2027-06-30', $v['hasta']->toDateString());
+        $this->assertSame('2027-06-17', $v['aviso_limite']->toDateString());
+
+        // Pasados los 6 meses se renueva solo: periodo 1-jul a 31-dic.
+        Carbon::setTestNow(Carbon::parse('2027-08-15', 'America/Mexico_City'));
+        $v = $c->vigencia();
+        $this->assertSame(1, $v['renovaciones']);
+        $this->assertSame('2027-07-01', $v['periodo_inicio']->toDateString());
+        $this->assertSame('2027-12-31', $v['hasta']->toDateString());
+        $this->assertGreaterThan(0, $v['dias_restantes']);
+        $this->assertFalse($v['minimo_cumplido']);
+
+        Carbon::setTestNow(Carbon::parse('2028-02-01', 'America/Mexico_City'));
+        $this->assertSame(2, $c->vigencia()['renovaciones']);
+
+        // Mes a mes: mínimo 1-ene a 31-mar; después sigue por meses.
+        $m = new Contract(['data' => ['plan_inicio' => '2027-01-01', 'plan_hasta' => '2027-03-31', 'modalidad' => 'mesames']]);
+        Carbon::setTestNow(Carbon::parse('2027-05-10', 'America/Mexico_City'));
+        $v = $m->vigencia();
+        $this->assertTrue($v['minimo_cumplido']);
+        $this->assertSame('2027-06-01', $v['proximo_mes']->toDateString());
+        $this->assertSame('2027-05-18', $v['aviso_limite']->toDateString());
+        $this->assertLessThan(0, $v['dias_restantes']);
+
+        Carbon::setTestNow();
     }
 }

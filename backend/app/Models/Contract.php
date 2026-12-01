@@ -184,16 +184,50 @@ class Contract extends Model
         }
         $hoy = Carbon::today('America/Mexico_City');
         $i = Carbon::parse($inicio, 'America/Mexico_City');
-        $h = Carbon::parse($hasta, 'America/Mexico_City');
-        $total = max(1, $i->diffInDays($h));
+        $minimo = Carbon::parse($hasta, 'America/Mexico_City');
+        $modalidad = $this->dato('modalidad');
+
+        // Periodo en curso. Precio congelado: al vencer se renueva solo por otros 6 meses
+        // (cláusula Cuarta.3), así que se avanza de 6 en 6 hasta el que contiene a hoy.
+        $desde = $i->copy();
+        $fin = $minimo->copy();
+        $renovaciones = 0;
+        if ($modalidad === 'congelado') {
+            while ($hoy->gt($fin) && $renovaciones < 100) {
+                $desde = $fin->copy()->addDay();
+                $fin = $desde->copy()->addMonthsNoOverflow(6)->subDay();
+                $renovaciones++;
+            }
+        }
+
+        // Mes a mes ya cumplido el mínimo: sigue por meses (cláusula Cuarta.1); lo que importa
+        // es cuándo empieza el siguiente mes, porque el aviso de cancelación va 2 semanas antes.
+        $minimoCumplido = $modalidad !== 'congelado' && $hoy->gt($minimo);
+        $proximoMes = null;
+        if ($minimoCumplido) {
+            $proximoMes = $minimo->copy()->addDay();
+            while ($proximoMes->lte($hoy)) {
+                $proximoMes->addMonthNoOverflow();
+            }
+        }
+
+        $total = max(1, $desde->diffInDays($fin));
+        $limite = ($proximoMes ?? $fin->copy()->addDay())->copy()->subDays(14);
 
         return [
             'inicio' => $i,
-            'hasta' => $h,
-            'modalidad' => $this->dato('modalidad'),
-            'dias_restantes' => (int) $hoy->diffInDays($h, false),
-            'porcentaje' => (int) min(100, max(0, round($i->diffInDays($hoy, false) / $total * 100))),
-            'aviso_limite' => $h->copy()->addDay()->subDays(14),
+            'hasta' => $fin,
+            'minimo_hasta' => $minimo,
+            'periodo_inicio' => $desde,
+            'renovaciones' => $renovaciones,
+            'minimo_cumplido' => $minimoCumplido,
+            'proximo_mes' => $proximoMes,
+            'modalidad' => $modalidad,
+            // Días al fin del periodo (negativo en mes a mes ya cumplido el mínimo).
+            'dias_restantes' => (int) $hoy->diffInDays($fin, false),
+            'dias_proximo_mes' => $proximoMes ? (int) $hoy->diffInDays($proximoMes, false) : null,
+            'porcentaje' => $minimoCumplido ? 100 : (int) min(100, max(0, round($desde->diffInDays($hoy, false) / $total * 100))),
+            'aviso_limite' => $limite,
             'empezo' => $hoy->gte($i),
         ];
     }
