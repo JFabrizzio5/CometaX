@@ -51,9 +51,7 @@
     </form>
 
     <p class="mt-4 text-center text-sm text-zinc-400">
-      ¿No tienes cuenta?
-      <a href="{{ route('account-request.create') }}" class="text-white underline underline-offset-4 hover:text-zinc-200">Solicítala</a>
-      · <a href="{{ route('password.client.request') }}" class="text-zinc-300 underline underline-offset-4 hover:text-white">Olvidé mi contraseña</a>
+      <a href="{{ route('password.client.request') }}" class="text-zinc-300 underline underline-offset-4 hover:text-white">Olvidé mi contraseña</a>
     </p>
 
     <div class="mt-6 flex items-center gap-3">
@@ -73,17 +71,15 @@
       Continuar con Google
     </a>
 
-    @if (config('features.demo_login'))
-      <div class="mt-6 flex items-center gap-3">
-        <div class="h-px flex-1 bg-white/10"></div>
-        <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-600">demo</span>
-        <div class="h-px flex-1 bg-white/10"></div>
-      </div>
-      <a href="{{ route('demo.entrar') }}"
-         class="mt-6 flex h-12 w-full items-center justify-center gap-3 rounded-control border border-white/15 px-5 text-sm font-semibold text-zinc-200 transition hover:border-white/30 hover:text-white">
-        Ver panel demo
-      </a>
-    @endif
+    <div class="mt-6 flex items-center gap-3">
+      <div class="h-px flex-1 bg-white/10"></div>
+      <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-600">¿Aún no tienes cuenta?</span>
+      <div class="h-px flex-1 bg-white/10"></div>
+    </div>
+    <a href="{{ route('account-request.create') }}"
+       class="mt-6 flex h-12 w-full items-center justify-center gap-3 rounded-control bg-violet-600 px-5 text-sm font-semibold text-white transition hover:bg-violet-500">
+      Solicitar creación de cuenta
+    </a>
 
     <p class="mt-6 text-center font-mono text-[11px] uppercase tracking-widest text-zinc-600">
       Acceso cifrado · OAuth 2.0
