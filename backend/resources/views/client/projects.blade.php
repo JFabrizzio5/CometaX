@@ -25,10 +25,10 @@
 
   <div class="flex flex-wrap items-center justify-between gap-4">
     <h1 class="text-3xl font-semibold tracking-tight">Proyectos</h1>
-    <a href="{{ route('client.support') }}" class="hidden sm:flex items-center gap-2 rounded-full bg-white text-black font-semibold text-sm px-5 py-2.5 hover:bg-zinc-200 transition">
-      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-      Cotizar
-    </a>
+    <div class="flex flex-wrap gap-2">
+      <a href="{{ route('client.reports') }}" class="btn">Reportes de soluciones</a>
+      <a href="{{ route('client.requests.create') }}" class="btn-pri">+ Pedir un proyecto</a>
+    </div>
   </div>
 
   <div class="mt-8 space-y-6">

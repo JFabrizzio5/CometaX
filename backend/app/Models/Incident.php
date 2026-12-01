@@ -5,10 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 #[Fillable([
-    'project_id', 'milestone_id', 'ticket_code', 'title', 'description', 'priority', 'status',
+    'project_id', 'milestone_id', 'ticket_code', 'title', 'description', 'resolution', 'priority', 'status',
     'assignee_consultant_id', 'reporter_user_id', 'resolved_at',
 ])]
 class Incident extends Model
@@ -56,7 +57,7 @@ class Incident extends Model
         return $this->belongsTo(User::class, 'reporter_user_id');
     }
 
-    public function attachments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function attachments(): HasMany
     {
         return $this->hasMany(IncidentAttachment::class)->latest();
     }

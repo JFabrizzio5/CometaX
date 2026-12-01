@@ -72,6 +72,11 @@ class Client extends Model
         return $this->hasMany(ClientMessage::class);
     }
 
+    public function solutionReports(): HasMany
+    {
+        return $this->hasMany(SolutionReport::class);
+    }
+
     public function termsAcceptances(): HasMany
     {
         return $this->hasMany(TermsAcceptance::class);

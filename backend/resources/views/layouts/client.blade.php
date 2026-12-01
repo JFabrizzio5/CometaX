@@ -30,7 +30,7 @@
     $nav = [
         ['dashboard', 'dashboard', 'Inicio', $ic['home'], 0],
         ['client.contracts', 'client.contracts*', 'Contratos y firmas', $ic['pen'], $porFirmar],
-        ['client.projects', 'client.projects*', 'Mis proyectos', $ic['folder'], 0],
+        ['client.projects', 'client.projects*|client.reports*', 'Mis proyectos', $ic['folder'], 0],
         ['client.requests.index', 'client.requests*', 'Pedir un proyecto', $ic['plus'], 0],
         ['client.incidents', 'client.incidents*', 'Reportar un problema', $ic['warn'], 0],
         ['client.messages', 'client.messages*', 'Mensajes', $ic['chat'], $sinLeer],

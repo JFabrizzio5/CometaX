@@ -130,6 +130,7 @@ class IncidentAdminController extends Controller
         return $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'resolution' => ['nullable', 'string', 'max:2000'],
             'priority' => ['required', Rule::in(self::PRIORITIES)],
             'status' => ['required', Rule::in(self::STATUSES)],
             'project_id' => ['required', 'exists:projects,id'],

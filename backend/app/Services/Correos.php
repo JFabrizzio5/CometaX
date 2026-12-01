@@ -8,6 +8,7 @@ use App\Models\ClientMessage;
 use App\Models\Contract;
 use App\Models\Lead;
 use App\Models\ProjectRequest;
+use App\Models\SolutionReport;
 use App\Models\TermsVersion;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
@@ -189,6 +190,28 @@ class Correos
             ],
             ['Ver mis peticiones', route('client.requests.index')],
         ), copias: false);
+    }
+
+    // ----------------------------------------------------------------- reportes
+
+    public function reporteSoluciones(SolutionReport $r, string $pdf, string $periodo, string $nombre): bool
+    {
+        $s = $r->summary;
+
+        return $this->enviar($r->recipients, new CorreoCometax(
+            "Reporte de soluciones · {$periodo}",
+            'Lo que resolvimos y entregamos',
+            array_filter([
+                "Te compartimos el reporte de **{$periodo}**".($r->project ? " del proyecto **{$r->project->name}**" : '').'.',
+                "- **{$s['resueltos']}** problemas resueltos".(isset($s['dias_promedio']) && $s['dias_promedio'] !== null ? " (en promedio en {$s['dias_promedio']} días)" : '')
+                    ."\n- **{$s['entregas']}** entregas terminadas\n- **{$s['abiertas']}** pendientes que seguimos atendiendo",
+                $r->message ? '> '.e($r->message) : null,
+                'El detalle va en el PDF adjunto y también queda en tu portal, en «Mis proyectos → Reportes».',
+            ]),
+            ['Ver mis reportes', route('client.reports')],
+            [[$pdf, $nombre]],
+            responderA: $r->sender?->email,
+        ));
     }
 
     // ----------------------------------------------------------------- mensajes

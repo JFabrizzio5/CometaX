@@ -24,6 +24,7 @@
         </button>
       </form>
       <a href="{{ route('admin.messages.show', $client) }}" class="h-11 flex items-center rounded-control border border-white/15 px-4 font-mono text-xs uppercase tracking-widest text-zinc-300 transition hover:border-white/30 hover:text-white">Mensajes</a>
+      <a href="{{ route('admin.reports.index', $client) }}" class="h-11 flex items-center rounded-control border border-white/15 px-4 font-mono text-xs uppercase tracking-widest text-zinc-300 transition hover:border-white/30 hover:text-white">Reporte de soluciones</a>
       <a href="{{ route('admin.contracts.create', ['tipo' => 'contrato', 'client' => $client->id]) }}" class="h-11 flex items-center rounded-control bg-violet-600 px-4 font-mono text-xs uppercase tracking-widest text-white transition hover:bg-violet-500">+ Contrato</a>
       <a href="{{ route('admin.projects.create', ['client' => $client->id]) }}"
          class="h-11 flex items-center rounded-control bg-white px-4 font-mono text-xs uppercase tracking-widest text-black transition hover:bg-zinc-200">

@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Admin\IncidentAdminController;
 use App\Http\Controllers\Admin\ProjectAdminController;
 use App\Http\Controllers\Admin\ReporteHorasController;
+use App\Http\Controllers\Admin\ReporteSolucionesController;
 use App\Http\Controllers\Admin\SubscriptionOverviewController;
 use App\Http\Controllers\Admin\TimeEntryAdminController;
 use App\Http\Controllers\Auth\ClientAuthController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\ContrasenaClienteController;
 use App\Http\Controllers\ContratoClienteController;
 use App\Http\Controllers\MensajeController;
 use App\Http\Controllers\PeticionProyectoController;
+use App\Http\Controllers\ReporteClienteController;
 use App\Http\Controllers\SolicitudCuentaController;
 use App\Http\Controllers\TerminosController;
 use App\Http\Controllers\VerificacionController;
@@ -109,6 +111,10 @@ Route::middleware(['auth:web', 'verified'])->group(function () {
     Route::post('/terminos/{version}/acepto', [TerminosController::class, 'accept'])->middleware('solo.cliente')->name('client.terms.accept');
 
     Route::view('/como-trabajamos', 'client.help')->name('client.help');
+
+    // Reportes de soluciones que CometaX le ha enviado.
+    Route::get('/mis-reportes', [ReporteClienteController::class, 'index'])->name('client.reports');
+    Route::get('/mis-reportes/{report}', [ReporteClienteController::class, 'download'])->name('client.reports.download');
     Route::get('/mi-calendario', [ClientDashboardController::class, 'calendar'])->name('client.calendar');
     Route::post('/citas/solicitar', [ClientDashboardController::class, 'requestMeeting'])->name('client.appointments.request');
     // Soporte ahora vive en la bandeja de mensajes.
@@ -160,6 +166,12 @@ Route::middleware('staff')->prefix('admin')->name('admin.')->group(function () {
     Route::put('/clientes/{client}', [ClientAdminController::class, 'update'])->name('clients.update');
     Route::post('/clientes/{client}/usuarios', [ClientAdminController::class, 'storeUser'])->name('clients.users.store');
     Route::post('/clientes/{client}/ver-como', [ImpersonationController::class, 'start'])->name('clients.impersonate');
+
+    // Reporte de soluciones (qué se resolvió y entregó; sin horas).
+    Route::get('/clientes/{client}/reportes', [ReporteSolucionesController::class, 'index'])->name('reports.index');
+    Route::get('/clientes/{client}/reportes/vista-previa.pdf', [ReporteSolucionesController::class, 'preview'])->name('reports.preview');
+    Route::post('/clientes/{client}/reportes', [ReporteSolucionesController::class, 'send'])->name('reports.send');
+    Route::get('/clientes/{client}/reportes/{report}', [ReporteSolucionesController::class, 'download'])->name('reports.download');
 
     // Solicitudes de cuenta (lo que antes era auto-registro).
     Route::get('/solicitudes', [SolicitudCuentaAdminController::class, 'index'])->name('requests.index');

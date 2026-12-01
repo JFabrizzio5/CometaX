@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'project_id', 'phase', 'label', 'description', 'sort_order', 'status',
-    'starts_on', 'due_on', 'hours_budgeted',
+    'starts_on', 'due_on', 'hours_budgeted', 'completed_at',
 ])]
 class Milestone extends Model
 {
@@ -18,7 +18,18 @@ class Milestone extends Model
         return [
             'starts_on' => 'date',
             'due_on' => 'date',
+            'completed_at' => 'datetime',
         ];
+    }
+
+    /** La fecha de entrega se pone sola al marcarlo terminado y se limpia si se reabre. */
+    protected static function booted(): void
+    {
+        static::saving(function (Milestone $m) {
+            if ($m->isDirty('status')) {
+                $m->completed_at = $m->status === 'done' ? ($m->completed_at ?? now()) : null;
+            }
+        });
     }
 
     public function project(): BelongsTo

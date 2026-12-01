@@ -40,6 +40,13 @@
           class="mt-2 w-full rounded-control bg-white/5 border border-white/15 px-4 py-3 text-sm outline-none focus:border-white/40 transition">{{ old('description', $incident->description) }}</textarea>
       </div>
 
+      <div>
+        <label class="font-mono text-[10px] uppercase tracking-widest text-zinc-500">Qué hicimos (solución)</label>
+        <textarea name="resolution" rows="3" placeholder="En palabras del cliente: qué se corrigió y qué cambia para él. Sale en el reporte de soluciones."
+          class="mt-2 w-full rounded-control bg-white/5 border border-white/15 px-4 py-3 text-sm outline-none focus:border-white/40 transition">{{ old('resolution', $incident->resolution) }}</textarea>
+        <p class="mt-1 text-xs text-zinc-500">La ve el cliente en su portal y en el reporte. Sin datos internos ni horas.</p>
+      </div>
+
       <div class="grid gap-5 sm:grid-cols-2">
         <div>
           <label class="font-mono text-[10px] uppercase tracking-widest text-zinc-500">Prioridad *</label>
