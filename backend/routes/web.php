@@ -92,6 +92,7 @@ Route::middleware(['auth:web', 'verified'])->group(function () {
     Route::get('/mis-contratos/{contract}', [ContratoClienteController::class, 'show'])->name('client.contracts.show');
     Route::put('/mis-contratos/{contract}/datos', [ContratoClienteController::class, 'saveData'])->middleware('solo.cliente')->name('client.contracts.data');
     Route::get('/mis-contratos/{contract}/vista-previa.pdf', [ContratoClienteController::class, 'preview'])->name('client.contracts.preview');
+    Route::post('/mis-contratos/{contract}/documento-leido', [ContratoClienteController::class, 'documentRead'])->middleware('solo.cliente')->name('client.contracts.doc-read');
     Route::post('/mis-contratos/{contract}/terminos-leidos', [ContratoClienteController::class, 'termsRead'])->middleware('solo.cliente')->name('client.contracts.terms-read');
     Route::post('/mis-contratos/{contract}/codigo', [ContratoClienteController::class, 'sendCode'])->middleware(['solo.cliente', 'throttle:5,1'])->name('client.contracts.code');
     Route::post('/mis-contratos/{contract}/firmar', [ContratoClienteController::class, 'sign'])->middleware(['solo.cliente', 'throttle:10,1'])->name('client.contracts.sign');
@@ -182,6 +183,8 @@ Route::middleware('staff')->prefix('admin')->name('admin.')->group(function () {
     // Contratos, fichas y órdenes de servicio firmables.
     Route::get('/contratos', [ContratoAdminController::class, 'index'])->name('contracts.index');
     Route::post('/contratos/plantilla', [ContratoAdminController::class, 'uploadTemplate'])->name('contracts.template');
+    Route::post('/contratos/ine-prestadores', [ContratoAdminController::class, 'uploadProviderId'])->name('contracts.provider-id');
+    Route::get('/contratos/ine-prestadores/{prestador}', [ContratoAdminController::class, 'providerIdPreview'])->name('contracts.provider-id.show');
     Route::get('/contratos/nuevo', [ContratoAdminController::class, 'create'])->name('contracts.create');
     Route::post('/contratos', [ContratoAdminController::class, 'store'])->name('contracts.store');
     Route::get('/contratos/{contract}', [ContratoAdminController::class, 'show'])->name('contracts.show');

@@ -149,6 +149,12 @@ class GeneradorPdf
             $this->hojaDeDatos($pdf, $c);
         }
 
+        // Anexo G: los términos vigentes van dentro del documento y se rubrican al margen
+        // como el resto de las hojas (la vista previa no los lleva: se leen en su propio paso).
+        if ($modo !== 'vista_previa') {
+            $this->anexarTerminos($pdf, $c);
+        }
+
         if (in_array($modo, ['firmado', 'final'], true)) {
             $this->constancia($pdf, $c, $modo, $bitacora, $firmaPng);
         }
@@ -171,6 +177,105 @@ class GeneradorPdf
         $paginas = $pdf->getNumPages(); // Output() destruye el objeto
 
         return ['pdf' => $pdf->Output('', 'S'), 'paginas' => $paginas, 'codigos' => $codigos];
+    }
+
+    /** Términos y condiciones del documento, página por página, con su rótulo de anexo. */
+    private function anexarTerminos(Fpdi $pdf, Contract $c): void
+    {
+        $t = $c->termsVersion;
+        if (! $t || ! Storage::disk('local')->exists($t->file_path)) {
+            return;
+        }
+
+        try {
+            $n = $pdf->setSourceFile(StreamReader::createByString(Storage::disk('local')->get($t->file_path)));
+        } catch (\Throwable $e) {
+            report($e); // un PDF que FPDI no lea no debe impedir firmar; la huella va en la constancia
+
+            return;
+        }
+
+        for ($i = 1; $i <= $n; $i++) {
+            $tpl = $pdf->importPage($i);
+            $size = $pdf->getTemplateSize($tpl);
+            $pdf->AddPage($size['orientation'], [$size['width'], $size['height']]);
+            $pdf->useTemplate($tpl);
+            $pdf->SetFont(self::FUENTE, 'B', 6.5);
+            $pdf->SetTextColor(124, 58, 237);
+            $pdf->Text(40, 12, 'ANEXO G del '.mb_strtolower($c->kindLabel()).' '.$c->folio.' · Términos y condiciones v'.$t->version.' · hoja '.$i.' de '.$n);
+            $pdf->SetTextColor(0, 0, 0);
+        }
+    }
+
+    /**
+     * Anexo H de LOS PRESTADORES: el frente de la INE de cada uno con la leyenda
+     * «Copia exclusiva para el contrato…» escrita encima sin tapar foto ni datos.
+     * Devuelve null si falta alguna de las imágenes.
+     */
+    public function identificacionesPrestadores(Contract $c): ?string
+    {
+        $rutas = config('cometax.ine_prestadores');
+        foreach ($rutas as $r) {
+            if (! Storage::disk('local')->exists($r)) {
+                return null;
+            }
+        }
+
+        $pdf = $this->nuevo();
+        $pdf->SetMargins(50, 45, 50);
+        $pdf->SetAutoPageBreak(false, 0);
+        $pdf->AddPage();
+        $leyenda = 'Copia exclusiva para el contrato CometaX núm. '.$c->folio.' — fecha '.now('America/Mexico_City')->format('d/m/Y');
+
+        $pdf->SetFont(self::FUENTE, 'B', 15);
+        $pdf->Text(50, 45, 'ANEXO H · IDENTIFICACIONES DE LOS PRESTADORES');
+        $pdf->SetFont(self::FUENTE, '', 8.5);
+        $pdf->SetTextColor(80, 80, 80);
+        $pdf->Text(50, 66, $c->kindLabel().' '.$c->folio.' · '.$c->client->name.' · Solo el frente de cada credencial.');
+        $pdf->SetTextColor(0, 0, 0);
+
+        $y = 95;
+        foreach (config('cometax.prestadores') as $clave => $nombre) {
+            $img = Storage::disk('local')->get($rutas[$clave]);
+            [$w, $h] = getimagesizefromstring($img);
+            $ancho = 330;
+            $alto = $ancho * $h / $w;
+
+            $pdf->SetFont(self::FUENTE, 'B', 10);
+            $pdf->Text(50, $y, $nombre);
+            $pdf->Image('@'.$img, 50, $y + 16, $ancho, $alto, '', '', '', true, 300);
+
+            // Leyenda en diagonal, tenue, encima de la copia (no tapa la lectura de los datos).
+            $pdf->StartTransform();
+            $pdf->SetAlpha(0.24);
+            $pdf->Rotate(14, 50 + $ancho / 2, $y + 16 + $alto / 2);
+            $pdf->SetFont(self::FUENTE, 'B', 7.2);
+            $pdf->SetTextColor(200, 30, 30);
+            $pdf->SetXY(50, $y + 16 + $alto / 2 - 8);
+            $pdf->Cell($ancho, 16, $leyenda, 0, 0, 'C');
+            $pdf->StopTransform();
+            $pdf->SetAlpha(1);
+
+            // Y completa debajo de la imagen.
+            $pdf->SetFont(self::FUENTE, 'B', 8.5);
+            $pdf->SetTextColor(200, 30, 30);
+            $pdf->Text(50, $y + 22 + $alto, '«'.$leyenda.'»');
+            $pdf->SetTextColor(0, 0, 0);
+
+            $y += $alto + 60;
+        }
+
+        $pdf->SetFont(self::FUENTE, '', 6.5);
+        $pdf->SetTextColor(110, 110, 110);
+        $pdf->Text(50, $pdf->getPageHeight() - 30, 'Estas copias solo sirven para identificar a LOS PRESTADORES en el contrato '.$c->folio.'. Cualquier otro uso no está autorizado.');
+        $pdf->SetTitle('Anexo H · Identificaciones de los prestadores · '.$c->folio);
+
+        if ($this->sello->disponible()) {
+            $cred = $this->sello->credenciales();
+            $pdf->setSignature($cred['cert'], $cred['key'], $cred['password'], '', 2, ['Name' => 'CometaX', 'Reason' => 'Anexo H del contrato '.$c->folio]);
+        }
+
+        return $pdf->Output('', 'S');
     }
 
     /** Código de una hoja: amarra folio, número de hoja, total y la firma usada. */
@@ -351,7 +456,7 @@ class GeneradorPdf
             .$fila('Título', e($c->title))
             .$fila('Hojas del documento enviado', (string) $c->source_pages)
             .$fila('Huella del documento enviado', $mono('SHA-256 '.$c->source_sha256))
-            .($terms ? $fila('Términos y condiciones', 'Versión '.e($terms->version).'<br>'.$mono('SHA-256 '.$terms->sha256)) : '')
+            .($terms ? $fila('Términos y condiciones', 'Versión '.e($terms->version).' · incluidos como Anexo G de este documento<br>'.$mono('SHA-256 '.$terms->sha256)) : '')
             .$fila('Enviado al cliente', $f($c->sent_at))
             .'</table>'
 
@@ -382,7 +487,9 @@ class GeneradorPdf
             .'<h4>5. Aceptación de CometaX</h4><table cellpadding="3" style="font-size:8.5pt;">'
             .($modo === 'final' && $c->accepted_at
                 ? $fila('Aceptado por', e($c->acceptedBy?->name ?? 'CometaX').' en nombre de LOS PRESTADORES').$fila('Fecha', $f($c->accepted_at)).$fila('Dirección IP', e((string) $c->accepted_ip))
-                    .($enviada ? $fila('Identificaciones de LOS PRESTADORES', 'Copia enviada por correo a '.e((string) ($enviada->details['a'] ?? $c->signer_email)).' el '.$f($enviada->created_at)) : '')
+                    .($enviada ? $fila('Identificaciones de LOS PRESTADORES', (! empty($enviada->details['sha256'])
+                        ? 'Frente de ambas INE con la leyenda del folio, adjunto al correo de aceptación a '.e((string) ($enviada->details['a'] ?? $c->signer_email)).'<br>'.$mono('SHA-256 '.$enviada->details['sha256'])
+                        : 'Copia enviada por correo a '.e((string) ($enviada->details['a'] ?? $c->signer_email)).' el '.$f($enviada->created_at))) : '')
                 : $fila('Estado', 'Pendiente de revisión y aceptación por CometaX'))
             .'</table>';
 

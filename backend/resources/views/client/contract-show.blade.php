@@ -331,30 +331,40 @@
     @elseif ($paso === 'revisar')
       {{-- ------------------------------ 2. Revisar ------------------------------ --}}
       <div class="mt-8 grid gap-6 lg:grid-cols-3">
-        <section class="lg:col-span-2 overflow-hidden rounded-card border border-white/10 bg-white">
-          <iframe src="{{ route('client.contracts.preview', $contract) }}#view=FitH" class="h-[78vh] w-full" title="Vista previa"></iframe>
+        <section class="lg:col-span-2">
+          @include('partials.lector-pdf', ['url' => route('client.contracts.preview', $contract), 'id' => 'documento', 'alto' => 'h-[78vh]'])
         </section>
         <aside class="space-y-4">
           <div class="card text-sm">
-            <h2 class="text-lg font-semibold">Revisa con calma</h2>
+            <h2 class="text-lg font-semibold">Léelo completo</h2>
             <ul class="mt-3 space-y-2 text-zinc-300">
               <li>• Así queda el documento con tus datos. La marca «vista previa» desaparece al firmar.</li>
               @if ($contract->isContract())
                 <li>• CometaX ya lo firmó: las dos firmas de LOS PRESTADORES vienen en la última hoja.</li>
               @endif
-              <li>• Al firmar, tu rúbrica se pone al margen de <b>cada hoja</b> y cada hoja lleva un código para comprobar que nadie la cambió.</li>
+              <li>• Para continuar tienes que llegar <b>hasta la última hoja</b>. Queda registrado en la constancia.</li>
+              <li>• Al firmar, tu rúbrica va al margen de <b>cada hoja</b> (también de los términos, que se anexan como Anexo G).</li>
             </ul>
-            <div class="mt-4 flex flex-col gap-2">
-              <a href="{{ route('client.contracts.preview', $contract) }}" target="_blank" class="btn">Abrir en otra pestaña</a>
-              @if ($terms)
-                <a href="{{ route('client.terms.pdf', $terms) }}" target="_blank" class="btn">Términos y condiciones v{{ $terms->version }}</a>
-              @endif
-              @if ($contract->isContract())
-                <a href="{{ route('client.contracts.show', [$contract, 'paso' => 'datos']) }}" class="btn">Corregir mis datos</a>
-              @endif
-            </div>
+            @if ($contract->isContract())
+              <a href="{{ route('client.contracts.show', [$contract, 'paso' => 'datos']) }}" class="btn mt-4 w-full">Corregir mis datos</a>
+            @endif
           </div>
-          <a href="{{ route('client.contracts.show', [$contract, 'paso' => $terms ? 'terminos' : 'firmar']) }}" class="btn-violet w-full h-12">Todo bien, continuar →</a>
+          @if ($documentoLeido)
+            <p class="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">Ya lo leíste hasta el final.</p>
+            <a href="{{ route('client.contracts.show', [$contract, 'paso' => $terms ? 'terminos' : 'firmar']) }}" class="btn-violet w-full h-12">Continuar →</a>
+          @else
+            <form method="POST" action="{{ route('client.contracts.doc-read', $contract) }}" class="card space-y-4">
+              @csrf
+              <input type="hidden" name="segundos" data-lectura-segundos="documento">
+              <input type="hidden" name="paginas" data-lectura-paginas="documento">
+              <label class="flex items-start gap-3 text-sm text-zinc-300">
+                <input type="checkbox" name="lei_documento" value="1" class="mt-1 accent-violet-500 opacity-50" disabled data-requiere-lectura="documento">
+                <span>Leí el documento completo y mis datos están bien.</span>
+              </label>
+              <button class="btn-violet h-12 w-full opacity-50" disabled data-requiere-lectura="documento" @disabled($vistaCliente)>Continuar →</button>
+              <p class="text-xs text-zinc-500">Se habilita al llegar a la última hoja.</p>
+            </form>
+          @endif
           <p class="text-xs text-zinc-500">¿Algo no te cuadra? <a href="{{ route('client.messages') }}" class="text-violet-300 underline">Escríbenos</a> antes de firmar.</p>
         </aside>
       </div>

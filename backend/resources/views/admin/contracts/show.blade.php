@@ -50,10 +50,15 @@
                 $cuerpo = "Hola {$contract->signer_name},\n\nTe compartimos copia de las INE de Joseph Fabrizzio Hernández González y José Ángel Soriano Aguilar para el contrato {$contract->folio} (Anexo H), con la leyenda «Copia exclusiva para el contrato CometaX núm. {$contract->folio}».\n\nSaludos,\nCometaX";
               @endphp
               <label class="flex items-start gap-2 text-sm text-zinc-300"><input type="checkbox" name="ine_recibida" value="1" class="mt-1 accent-violet-500"> Recibí por correo la INE del cliente con la leyenda del folio y coincide con su clave.</label>
-              <label class="flex items-start gap-2 text-sm text-zinc-300"><input type="checkbox" name="ine_enviada" value="1" class="mt-1 accent-violet-500">
-                <span>Le envié copia de nuestras INE (Joseph y José Ángel) con la leyenda del folio.
-                  <a class="text-violet-300 underline" href="mailto:{{ $contract->signer_email }}?cc={{ rawurlencode(config('cometax.buzon')) }}&subject={{ rawurlencode($asunto) }}&body={{ rawurlencode($cuerpo) }}">Abrir el correo ya escrito</a> (adjunta los archivos desde tu equipo).</span></label>
-              <p class="text-xs text-zinc-500">Las INE no se guardan en el servidor: el intercambio queda solo en el correo y como registro en la bitácora.</p>
+              @if ($inePrestadoresCargadas)
+                <p class="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">Al aceptar, el correo al cliente lleva solo el ejemplar final, los términos (Anexo G) y el frente de sus INE con la leyenda de este folio (Anexo H).</p>
+              @else
+                <label class="flex items-start gap-2 text-sm text-zinc-300"><input type="checkbox" name="ine_enviada" value="1" class="mt-1 accent-violet-500">
+                  <span>Le envié copia de nuestras INE (Joseph y José Ángel) con la leyenda del folio.
+                    <a class="text-violet-300 underline" href="mailto:{{ $contract->signer_email }}?cc={{ rawurlencode(config('cometax.buzon')) }}&subject={{ rawurlencode($asunto) }}&body={{ rawurlencode($cuerpo) }}">Abrir el correo ya escrito</a> (adjunta los archivos desde tu equipo).</span></label>
+                <p class="text-xs text-zinc-500">Si subes el frente de sus INE en «Contratos y firmas», esto se hace solo.</p>
+              @endif
+              <p class="text-xs text-zinc-500">La INE del cliente no se guarda en el servidor: llega por correo y aquí solo queda el registro.</p>
             @endif
             <button class="btn-violet">Aceptar en nombre de CometaX</button>
           </form>

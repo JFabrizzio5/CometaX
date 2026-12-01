@@ -47,6 +47,13 @@ return [
         'enterprise' => ['nombre' => 'Enterprise', 'congelado' => 61000, 'mesames' => 72000],
     ],
 
+    // Frente de la INE de cada prestador (solo frente). Viven en storage/app/private, no en git;
+    // se suben desde el panel (Contratos y firmas). Se mandan con la leyenda del folio al aceptar.
+    'ine_prestadores' => [
+        'joseph' => 'prestadores/ine-frente-joseph.jpg',
+        'jose' => 'prestadores/ine-frente-jose.jpg',
+    ],
+
     'firma' => [
         // Vigencia del código que se manda al correo para confirmar la firma.
         'otp_minutos' => 15,

@@ -13,6 +13,7 @@ use App\Models\TermsVersion;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 
 /**
@@ -97,7 +98,7 @@ class Correos
             "{$c->kindLabel()} {$c->folio} listo para firmar",
             "Tu {$c->kindLabel()} está listo para firmar",
             array_filter([
-                "Te enviamos **{$c->title}** (folio **{$c->folio}**). Se firma en el portal en 3 pasos:",
+                "Te enviamos **{$c->title}** (folio **{$c->folio}**). Te adjuntamos el documento y los **Términos y condiciones vigentes** para que los tengas a la mano. Se firma en el portal:",
                 $esContrato
                     ? "1. **Tus datos:** llenas solo lo que te toca (razón social, RFC, domicilio, quién firma, facturación).\n2. **Revisas** el contrato ya con tus datos y los Términos y condiciones.\n3. **Lees los términos** hasta el final y **firmas** con el mouse, el trackpad o el dedo (o subes el PDF firmado), confirmando con un código que te llega a este correo.\n4. **Nos mandas copia de tu INE** por correo a ".config('cometax.buzon')." con el asunto «INE · {$c->folio}». No se sube al portal."
                     : "1. **Revisas** la ficha: objetivo, entregables, lo que queda fuera, fechas y precio.\n2. **Firmas** con el mouse, el trackpad o el dedo (o subes el PDF firmado).\n3. **Confirmas** con un código que te llega a este correo.",
@@ -105,7 +106,23 @@ class Correos
                 $c->dato('_mensaje') ? '> '.e($c->dato('_mensaje')) : null,
             ]),
             ['Revisar y firmar', route('client.contracts.show', $c)],
+            $this->adjuntosParaFirmar($c),
         ));
+    }
+
+    /** Lo que se envía para revisar: el documento tal como se mandó y los términos vigentes. */
+    private function adjuntosParaFirmar(Contract $c): array
+    {
+        $a = [];
+        if ($c->source_path && Storage::disk('local')->exists($c->source_path)) {
+            $a[] = [Storage::disk('local')->get($c->source_path), "{$c->folio}-para-revisar.pdf"];
+        }
+        $t = $c->termsVersion;
+        if ($t && Storage::disk('local')->exists($t->file_path)) {
+            $a[] = [Storage::disk('local')->get($t->file_path), "CometaX-Terminos-y-condiciones-v{$t->version}.pdf"];
+        }
+
+        return $a;
     }
 
     public function codigoFirma(Contract $c, User $user, string $codigo): bool
@@ -134,22 +151,23 @@ class Correos
                 "**Huellas para verificar** (guárdalas: con ellas se comprueba que el documento no cambió):\n\n- Documento firmado: `{$c->signed_sha256}`\n- Último registro de la bitácora: `{$ultimoHash}`",
             ],
             ['Ver en el portal', route('client.contracts.show', $c)],
-            [[$pdf, "{$c->folio}-firmado.pdf"]],
+            array_merge([[$pdf, "{$c->folio}-firmado.pdf"]], array_slice($this->adjuntosParaFirmar($c), 1)),
         ));
     }
 
-    public function documentoAceptado(Contract $c, string $pdf, string $ultimoHash): bool
+    public function documentoAceptado(Contract $c, string $pdf, string $ultimoHash, ?string $idsPrestadores = null): bool
     {
         return $this->enviar($this->correosCliente($c->client, $c->signer_email), new CorreoCometax(
             "{$c->kindLabel()} {$c->folio} aceptado · ejemplar final",
             '¡Listo! Tu documento quedó vigente',
             [
-                "CometaX aceptó **{$c->title}** (folio **{$c->folio}**). Te adjuntamos el **ejemplar final**, firmado por las dos partes y sellado digitalmente.".($c->kind === 'contrato' ? ' La copia de las identificaciones de los prestadores te llega en un correo aparte.' : ''),
+                "CometaX aceptó **{$c->title}** (folio **{$c->folio}**). Te adjuntamos el **ejemplar final**, firmado por las dos partes, sellado digitalmente y con los Términos y condiciones como Anexo G."
+                    .($idsPrestadores ? ' También va el **Anexo H**: el frente de la INE de los dos prestadores con la leyenda de este contrato.' : ''),
                 "**Huellas del ejemplar final:**\n\n- Documento: `{$c->final_sha256}`\n- Último registro de la bitácora: `{$ultimoHash}`",
                 'Cualquier persona puede comprobar su autenticidad en '.route('verify.show').' subiendo el PDF o con el código impreso en cada hoja.',
             ],
             ['Ver en el portal', route('client.contracts.show', $c)],
-            [[$pdf, "{$c->folio}-final.pdf"]],
+            array_values(array_filter([[$pdf, "{$c->folio}-final.pdf"], $idsPrestadores ? [$idsPrestadores, "{$c->folio}-anexo-H-prestadores.pdf"] : null])),
         ));
     }
 

@@ -56,6 +56,31 @@
     </section>
   </div>
 
+  <section class="mt-4 card">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <p class="kicker">Anexo H · INE de los prestadores (solo el frente)</p>
+        <p class="mt-1 text-sm text-zinc-400">Al aceptar un contrato se le mandan al cliente, solas, con la leyenda «Copia exclusiva para el contrato CometaX núm. … — fecha …». Se guardan fuera de la web y fuera de git.</p>
+      </div>
+    </div>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+      @foreach (config('cometax.prestadores') as $clave => $nombre)
+        <form method="POST" action="{{ route('admin.contracts.provider-id') }}" enctype="multipart/form-data" class="rounded-xl border border-white/10 p-4 space-y-2">
+          @csrf
+          <input type="hidden" name="prestador" value="{{ $clave }}">
+          <p class="text-sm font-medium">{{ $nombre }}</p>
+          @if ($inePrestadores[$clave])
+            <p class="text-xs text-emerald-300">Cargada el {{ \Illuminate\Support\Carbon::createFromTimestamp($inePrestadores[$clave])->timezone('America/Mexico_City')->format('d/m/Y H:i') }} · <a class="underline" target="_blank" href="{{ route('admin.contracts.provider-id.show', $clave) }}">ver</a></p>
+          @else
+            <p class="text-xs text-amber-200">Falta. Sin ella, al aceptar tendrás que mandarla tú por correo.</p>
+          @endif
+          <input type="file" name="imagen" accept="image/jpeg,image/png" class="block w-full text-xs text-zinc-300 file:mr-3 file:rounded-control file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-black" required>
+          <button class="btn h-9">{{ $inePrestadores[$clave] ? 'Reemplazar' : 'Subir' }} frente</button>
+        </form>
+      @endforeach
+    </div>
+  </section>
+
   <div class="mt-6 flex flex-wrap gap-2 text-xs">
     @foreach (['' => 'Todos'] + \App\Models\Contract::STATUS as $k => $t)
       <a href="{{ route('admin.contracts.index', $k ? ['estado' => $k] : []) }}" class="rounded-full border px-3 py-1.5 {{ request('estado', '') === $k ? 'border-white bg-white text-black' : 'border-white/15 text-zinc-400 hover:text-white' }}">{{ $t }}</a>

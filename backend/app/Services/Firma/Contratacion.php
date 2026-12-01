@@ -118,12 +118,19 @@ class Contratacion
         }
 
         // Todo o nada: si el PDF final no se puede generar, no queda una aceptación a medias.
-        [$final, $ultimo] = DB::transaction(function () use ($c, $por, $request, $ine) {
+        [$final, $ultimo, $idsPrestadores] = DB::transaction(function () use ($c, $por, $request, $ine) {
             // Las INE no se guardan en el servidor: queda registrado que se intercambiaron por correo.
             if (! empty($ine['ine_recibida'])) {
                 $this->bitacora->registrar($c, 'ine_del_cliente_recibida_por_correo', $por, ['buzon' => config('cometax.buzon'), 'identificacion' => $c->dato('cli_id')]);
             }
-            if (! empty($ine['ine_enviada'])) {
+            // Frente de las INE de los prestadores: si están cargadas se adjuntan solas al correo
+            // de aceptación con la leyenda del folio; si no, vale la confirmación manual.
+            $idsPrestadores = $c->kind === 'contrato' ? $this->pdf->identificacionesPrestadores($c->loadMissing('client')) : null;
+            if ($idsPrestadores) {
+                $this->bitacora->registrar($c, 'ine_de_prestadores_enviada_por_correo', $por, [
+                    'a' => $c->signer_email, 'adjunto' => "{$c->folio}-anexo-H-prestadores.pdf", 'sha256' => hash('sha256', $idsPrestadores),
+                ]);
+            } elseif (! empty($ine['ine_enviada'])) {
                 $this->bitacora->registrar($c, 'ine_de_prestadores_enviada_por_correo', $por, ['a' => $c->signer_email]);
             }
 
@@ -148,10 +155,12 @@ class Contratacion
 
             $c->projectRequest?->update(['status' => 'aceptada']);
 
-            return [$final, $ev->hash];
+            return [$final, $ev->hash, $idsPrestadores];
         });
 
-        $this->correos->documentoAceptado($c, $final['pdf'], $ultimo);
+        if (! $this->correos->documentoAceptado($c, $final['pdf'], $ultimo, $idsPrestadores)) {
+            $this->bitacora->registrar($c, 'correo_de_aceptacion_fallido', $por, ['a' => $c->signer_email]);
+        }
     }
 
     public function rechazar(Contract $c, Consultant $por, string $motivo): void
@@ -186,6 +195,13 @@ class Contratacion
         $c->data = array_merge($c->data ?? [], $datos);
         $c->save();
         $this->bitacora->registrar($c, 'datos_capturados', $user, ['campos' => array_keys(array_filter($datos, 'filled'))]);
+    }
+
+    public function registrarLecturaDocumento(Contract $c, User $user, int $segundos, int $paginas): void
+    {
+        $this->bitacora->registrar($c, 'documento_leido', $user, [
+            'segundos_leyendo' => $segundos, 'paginas' => $paginas, 'hasta_el_final' => true,
+        ]);
     }
 
     public function registrarLecturaTerminos(Contract $c, User $user, TermsVersion $t, int $segundos, int $paginas): void

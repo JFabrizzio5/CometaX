@@ -39,6 +39,7 @@ class ContratoAdminController extends Controller
             'template' => ContractTemplate::current(),
             'porAceptar' => Contract::where('status', 'firmado')->count(),
             'sello' => $sello->disponible() ? $sello->huella() : null,
+            'inePrestadores' => collect(config('cometax.ine_prestadores'))->map(fn ($r) => Storage::disk('local')->exists($r) ? Storage::disk('local')->lastModified($r) : null),
         ]);
     }
 
@@ -70,6 +71,31 @@ class ContratoAdminController extends Controller
         ContractTemplate::create([...$data, 'file_path' => $path, 'sha256' => $sha, 'pages' => $paginas, 'active' => true, 'uploaded_by' => auth('consultant')->id()]);
 
         return back()->with('status', "Plantilla {$data['version']} cargada ({$paginas} hojas). Los contratos nuevos la usan; los ya enviados conservan la suya.");
+    }
+
+    /** Frente de la INE de un prestador (imagen). Se guarda fuera del web y fuera de git. */
+    public function uploadProviderId(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'prestador' => ['required', Rule::in(array_keys(config('cometax.ine_prestadores')))],
+            'imagen' => ['required', 'file', 'mimes:jpg,jpeg,png', 'max:8192'],
+        ], ['imagen.required' => 'Elige la imagen del frente de la INE.']);
+
+        $bin = $request->file('imagen')->get();
+        if (! @getimagesizefromstring($bin)) {
+            return back()->withErrors(['imagen' => 'No se pudo leer la imagen.']);
+        }
+        Storage::disk('local')->put(config('cometax.ine_prestadores')[$data['prestador']], $bin);
+
+        return back()->with('status', 'Listo: el frente de la INE de '.config('cometax.prestadores')[$data['prestador']].' se adjuntará al aceptar cada contrato.');
+    }
+
+    public function providerIdPreview(string $prestador): Response
+    {
+        $ruta = config("cometax.ine_prestadores.{$prestador}");
+        abort_unless($ruta && Storage::disk('local')->exists($ruta), 404);
+
+        return Storage::disk('local')->response($ruta);
     }
 
     public function create(Request $request): View
@@ -166,6 +192,7 @@ class ContratoAdminController extends Controller
     public function show(Contract $contract, Bitacora $bitacora): View
     {
         return view('admin.contracts.show', [
+            'inePrestadoresCargadas' => collect(config('cometax.ine_prestadores'))->every(fn ($r) => Storage::disk('local')->exists($r)),
             'contract' => $contract->load('client', 'events', 'template', 'termsVersion', 'signer', 'acceptedBy', 'projectRequest'),
             'cadena' => $bitacora->verificar($contract),
         ]);
@@ -181,10 +208,11 @@ class ContratoAdminController extends Controller
     public function accept(Request $request, Contract $contract): RedirectResponse
     {
         $pideIne = $contract->isContract();
+        $inePrestadoresCargadas = collect(config('cometax.ine_prestadores'))->every(fn ($r) => Storage::disk('local')->exists($r));
         $request->validate([
             'confirmo' => ['accepted'],
             'ine_recibida' => [$pideIne ? 'accepted' : 'nullable'],
-            'ine_enviada' => [$pideIne ? 'accepted' : 'nullable'],
+            'ine_enviada' => [$pideIne && ! $inePrestadoresCargadas ? 'accepted' : 'nullable'],
         ], [
             'confirmo.accepted' => 'Confirma que revisaste datos y firma.',
             'ine_recibida.accepted' => 'Antes de aceptar, confirma que recibiste por correo la INE del cliente con la leyenda del folio.',

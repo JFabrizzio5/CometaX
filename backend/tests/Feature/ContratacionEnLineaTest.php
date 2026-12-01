@@ -108,6 +108,7 @@ class ContratacionEnLineaTest extends TestCase
         $c = Contract::firstOrFail();
 
         $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente())->assertSessionHasNoErrors();
+        $this->leerDocumento($user, $c);
         $this->actingAs($user, 'web')->postJson(route('client.contracts.code', $c))->assertOk();
         $codigo = $this->codigoEnviado();
 
@@ -118,6 +119,11 @@ class ContratacionEnLineaTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         return $c->fresh();
+    }
+
+    private function leerDocumento(User $user, Contract $c): void
+    {
+        $this->actingAs($user, 'web')->post(route('client.contracts.doc-read', $c), ['segundos' => 120, 'paginas' => 11, 'lei_documento' => 1])->assertRedirect();
     }
 
     private function codigoEnviado(): string
@@ -246,6 +252,8 @@ class ContratacionEnLineaTest extends TestCase
         // Ir directo a firmar lo regresa a los términos.
         $this->actingAs($user, 'web')->get(route('client.contracts.show', [$c, 'paso' => 'firmar']))->assertOk()->assertSee('Lee los términos')->assertSee('hasta el final');
 
+        $this->leerDocumento($user, $c);
+
         $this->actingAs($user, 'web')->postJson(route('client.contracts.code', $c))->assertOk();
         $firma = ['metodo' => 'trazo', 'firma_png' => $this->firmaPng(), 'identificacion' => [UploadedFile::fake()->image('ine.jpg')],
             'acepto_leer' => 1, 'acepto_firma' => 1, 'codigo' => $this->codigoEnviado()];
@@ -262,6 +270,51 @@ class ContratacionEnLineaTest extends TestCase
         $this->actingAs($user, 'web')->post(route('client.contracts.sign', $c), $firma)->assertSessionHasNoErrors();
         $this->assertSame('firmado', $c->fresh()->status);
         $this->assertStringContainsString('que leí completos en el portal', $c->fresh()->dato('_consentimiento'));
+    }
+
+    public function test_terminos_como_anexo_g_adjuntos_y_anexo_h_automatico(): void
+    {
+        TermsVersion::create(['version' => '1.0', 'title' => 'Términos', 'file_path' => 't.pdf', 'sha256' => str_repeat('a', 64), 'effective_at' => '2026-11-30', 'published_at' => now()]);
+        Storage::disk('local')->put('t.pdf', $this->pdfDePrueba(3));
+        $im = imagecreatetruecolor(400, 250);
+        imagefill($im, 0, 0, imagecolorallocate($im, 200, 200, 210));
+        ob_start();
+        imagejpeg($im);
+        $jpg = ob_get_clean();
+        foreach (config('cometax.ine_prestadores') as $ruta) {
+            Storage::disk('local')->put($ruta, $jpg);
+        }
+
+        [$client, $user] = $this->clienteConAdmin();
+        $this->subirPlantilla();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
+            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
+        ]);
+        $c = Contract::firstOrFail();
+        // El correo de envío lleva el documento y los términos vigentes.
+        Mail::assertSent(CorreoCometax::class, fn ($m) => str_contains($m->asunto, 'listo para firmar') && count($m->attachments()) === 2);
+
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente());
+        // Sin leer el documento no se llega a términos.
+        $this->actingAs($user, 'web')->get(route('client.contracts.show', [$c, 'paso' => 'terminos']))->assertSee('Léelo completo');
+        $this->leerDocumento($user, $c);
+        $this->actingAs($user, 'web')->post(route('client.contracts.terms-read', $c), ['segundos' => 60, 'paginas' => 3, 'lei_terminos' => 1]);
+        $this->actingAs($user, 'web')->postJson(route('client.contracts.code', $c));
+        $this->actingAs($user, 'web')->post(route('client.contracts.sign', $c), [
+            'metodo' => 'trazo', 'firma_png' => $this->firmaPng(), 'acepto_leer' => 1, 'acepto_firma' => 1, 'codigo' => $this->codigoEnviado(),
+        ])->assertSessionHasNoErrors();
+        $c->refresh();
+        // 2 hojas del contrato + 3 de términos (Anexo G) + constancia.
+        $this->assertGreaterThanOrEqual(6, count($c->dato('_codigos_firmado')));
+
+        // Con las INE cargadas ya no se pide la casilla manual: se adjuntan solas.
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.accept', $c), ['confirmo' => 1, 'ine_recibida' => 1])->assertSessionHasNoErrors();
+        $c->refresh();
+        $this->assertSame('vigente', $c->status);
+        $ev = $c->events()->where('event', 'ine_de_prestadores_enviada_por_correo')->first();
+        $this->assertSame(64, strlen($ev->details['sha256']));
+        Mail::assertSent(CorreoCometax::class, fn ($m) => str_contains($m->asunto, 'aceptado') && count($m->attachments()) === 2);
     }
 
     public function test_aprobar_dos_veces_no_da_403(): void
@@ -321,6 +374,7 @@ class ContratacionEnLineaTest extends TestCase
         ]);
         $c = Contract::firstOrFail();
         $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente());
+        $this->leerDocumento($user, $c);
         $this->actingAs($user, 'web')->postJson(route('client.contracts.code', $c))->assertOk();
 
         $this->actingAs($user, 'web')->post(route('client.contracts.sign', $c), [
@@ -383,6 +437,7 @@ class ContratacionEnLineaTest extends TestCase
         $this->assertNotNull($ficha->dato('_firma_box'));
 
         $this->actingAs($user, 'web')->get(route('client.contracts.show', $ficha))->assertOk()->assertSee('Revisa');
+        $this->leerDocumento($user, $ficha);
         $this->actingAs($user, 'web')->postJson(route('client.contracts.code', $ficha))->assertOk();
         $this->actingAs($user, 'web')->post(route('client.contracts.sign', $ficha), [
             'metodo' => 'trazo', 'firma_png' => $this->firmaPng(), 'acepto_leer' => 1, 'acepto_firma' => 1, 'codigo' => $this->codigoEnviado(),
@@ -405,6 +460,8 @@ class ContratacionEnLineaTest extends TestCase
         $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente());
 
         $this->actingAs($user, 'web')->get(route('client.contracts.preview', [$c, 'modo' => 'firmar']))->assertOk()->assertHeader('content-type', 'application/pdf');
+
+        $this->leerDocumento($user, $c);
 
         $this->actingAs($user, 'web')->postJson(route('client.contracts.code', $c));
         $this->actingAs($user, 'web')->post(route('client.contracts.sign', $c), [
