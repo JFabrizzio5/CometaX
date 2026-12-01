@@ -22,6 +22,20 @@
     },
   };
 </script>
+<style type="text/tailwindcss">
+  /* Piezas compartidas del portal y del panel (contratación, mensajes, términos). */
+  .card { @apply rounded-card border border-white/10 bg-white/[0.03] p-6; }
+  .lbl { @apply block font-mono text-[10px] uppercase tracking-widest text-zinc-400; }
+  .hint { @apply mt-1 text-xs text-zinc-500; }
+  .inp { @apply mt-2 w-full rounded-xl bg-white/5 border border-white/15 px-4 py-2.5 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-violet-400/70 focus:bg-white/[0.07] disabled:opacity-60; }
+  select.inp option { @apply bg-zinc-900; }
+  .btn { @apply inline-flex h-11 items-center justify-center gap-2 rounded-control border border-white/15 px-5 text-sm font-medium text-zinc-200 transition hover:border-white/35 hover:text-white disabled:opacity-50; }
+  .btn-pri { @apply inline-flex h-11 items-center justify-center gap-2 rounded-control bg-white px-5 text-sm font-semibold text-black transition hover:bg-zinc-200 disabled:opacity-50; }
+  .btn-violet { @apply inline-flex h-11 items-center justify-center gap-2 rounded-control bg-violet-600 px-5 text-sm font-semibold text-white transition hover:bg-violet-500 disabled:opacity-50; }
+  .chip { @apply inline-flex items-center rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest; }
+  .kicker { @apply font-mono text-[11px] uppercase tracking-widest text-zinc-500; }
+  .opt { @apply flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5 text-sm text-zinc-300 transition hover:border-white/25 has-[:checked]:border-violet-400/70 has-[:checked]:bg-violet-500/10 has-[:checked]:text-white; }
+</style>
 <style>
   body { background: #050505; }
   .bg-grid {

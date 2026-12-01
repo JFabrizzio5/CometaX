@@ -5,6 +5,11 @@ use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AnnouncementAdminController;
 use App\Http\Controllers\Admin\AppointmentAdminController;
 use App\Http\Controllers\Admin\ClientAdminController;
+use App\Http\Controllers\Admin\ContratoAdminController;
+use App\Http\Controllers\Admin\MensajeAdminController;
+use App\Http\Controllers\Admin\PeticionProyectoAdminController;
+use App\Http\Controllers\Admin\SolicitudCuentaAdminController;
+use App\Http\Controllers\Admin\TerminosAdminController;
 use App\Http\Controllers\Admin\ConsultantAdminController;
 use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Admin\IncidentAdminController;
@@ -16,6 +21,13 @@ use App\Http\Controllers\Auth\ClientAuthController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\ClientDashboardController;
+use App\Http\Controllers\ContrasenaClienteController;
+use App\Http\Controllers\ContratoClienteController;
+use App\Http\Controllers\MensajeController;
+use App\Http\Controllers\PeticionProyectoController;
+use App\Http\Controllers\SolicitudCuentaController;
+use App\Http\Controllers\TerminosController;
+use App\Http\Controllers\VerificacionController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\HomeRedirectController;
 use App\Http\Controllers\StripeWebhookController;
@@ -29,9 +41,21 @@ Route::get('/', HomeRedirectController::class);
 Route::view('/login', 'auth.login')->name('login');
 Route::post('/login', [ClientAuthController::class, 'login'])->middleware('throttle:6,1')->name('login.attempt');
 
-// Auto-registro de clientes (correo + contraseña).
-Route::get('/registro', [ClientAuthController::class, 'showRegister'])->name('register');
-Route::post('/registro', [ClientAuthController::class, 'register'])->middleware('throttle:6,1')->name('register.store');
+// Alta de clientes: ya no hay auto-registro. Se pide la cuenta y CometaX la aprueba;
+// al aprobarla le llega al cliente un enlace para crear su contraseña.
+Route::get('/registro', [SolicitudCuentaController::class, 'create'])->name('register');
+Route::get('/solicitar-cuenta', [SolicitudCuentaController::class, 'create'])->name('account-request.create');
+Route::post('/solicitar-cuenta', [SolicitudCuentaController::class, 'store'])->middleware('throttle:5,1')->name('account-request.store');
+
+// Contraseña de clientes: enlace firmado por correo (bienvenida y "olvidé mi contraseña").
+Route::get('/contrasena/olvide', [ContrasenaClienteController::class, 'forgot'])->name('password.client.request');
+Route::post('/contrasena/olvide', [ContrasenaClienteController::class, 'send'])->middleware('throttle:5,1')->name('password.client.email');
+Route::get('/contrasena/{user}', [ContrasenaClienteController::class, 'form'])->middleware('signed')->name('password.client.form');
+Route::post('/contrasena/{user}', [ContrasenaClienteController::class, 'save'])->middleware(['signed', 'throttle:6,1'])->name('password.client.save');
+
+// Verificación pública de documentos firmados (por archivo o por código de hoja).
+Route::get('/verificar', [VerificacionController::class, 'show'])->middleware('throttle:30,1')->name('verify.show');
+Route::post('/verificar', [VerificacionController::class, 'check'])->middleware('throttle:10,1')->name('verify.check');
 
 // Acceso demo (gateado por features.demo_login dentro del controller).
 Route::get('/demo', [DemoController::class, 'entrar'])->name('demo.entrar');
@@ -61,11 +85,34 @@ Route::middleware(['auth:web', 'verified'])->group(function () {
     Route::post('/mis-incidencias', [ClientDashboardController::class, 'reportIncident'])->name('client.incidents.store');
     Route::post('/mis-incidencias/{incident}/evidencia', [ClientDashboardController::class, 'addIncidentEvidence'])->name('client.incidents.evidence');
     Route::get('/mi-facturacion', [ClientDashboardController::class, 'invoices'])->name('client.invoices');
-    Route::get('/mis-contratos', [ClientDashboardController::class, 'contracts'])->name('client.contracts');
+    // Contratos, fichas y órdenes de servicio: llenar, revisar y firmar.
+    Route::get('/mis-contratos', [ContratoClienteController::class, 'index'])->name('client.contracts');
+    Route::get('/mis-contratos/{contract}', [ContratoClienteController::class, 'show'])->name('client.contracts.show');
+    Route::put('/mis-contratos/{contract}/datos', [ContratoClienteController::class, 'saveData'])->middleware('solo.cliente')->name('client.contracts.data');
+    Route::get('/mis-contratos/{contract}/vista-previa.pdf', [ContratoClienteController::class, 'preview'])->name('client.contracts.preview');
+    Route::post('/mis-contratos/{contract}/codigo', [ContratoClienteController::class, 'sendCode'])->middleware(['solo.cliente', 'throttle:5,1'])->name('client.contracts.code');
+    Route::post('/mis-contratos/{contract}/firmar', [ContratoClienteController::class, 'sign'])->middleware(['solo.cliente', 'throttle:10,1'])->name('client.contracts.sign');
+    Route::get('/mis-contratos/{contract}/descargar/{tipo}', [ContratoClienteController::class, 'download'])->name('client.contracts.download');
+
+    // Peticiones formales de proyecto, módulo, cambio o servicio extra.
+    Route::get('/peticiones', [PeticionProyectoController::class, 'index'])->name('client.requests.index');
+    Route::get('/peticiones/nueva', [PeticionProyectoController::class, 'create'])->name('client.requests.create');
+    Route::post('/peticiones', [PeticionProyectoController::class, 'store'])->middleware('solo.cliente')->name('client.requests.store');
+
+    // Bandeja de mensajes con CometaX (cada mensaje también va por correo).
+    Route::get('/mensajes', [MensajeController::class, 'index'])->name('client.messages');
+    Route::post('/mensajes', [MensajeController::class, 'store'])->middleware('throttle:10,1')->name('client.messages.store');
+
+    // Términos y condiciones vigentes y su «Acepto».
+    Route::get('/terminos', [TerminosController::class, 'show'])->name('client.terms');
+    Route::get('/terminos/{version}.pdf', [TerminosController::class, 'pdf'])->name('client.terms.pdf');
+    Route::post('/terminos/{version}/acepto', [TerminosController::class, 'accept'])->middleware('solo.cliente')->name('client.terms.accept');
+
+    Route::view('/como-trabajamos', 'client.help')->name('client.help');
     Route::get('/mi-calendario', [ClientDashboardController::class, 'calendar'])->name('client.calendar');
     Route::post('/citas/solicitar', [ClientDashboardController::class, 'requestMeeting'])->name('client.appointments.request');
-    Route::get('/soporte', [ClientDashboardController::class, 'support'])->name('client.support');
-    Route::post('/soporte', [ClientDashboardController::class, 'submitSupport'])->name('client.support.store');
+    // Soporte ahora vive en la bandeja de mensajes.
+    Route::redirect('/soporte', '/mensajes')->name('client.support');
 
     // Activar plan gratuito no depende de Stripe.
     Route::post('/planes/{plan}/gratis', [BillingController::class, 'activarGratis'])->name('billing.gratis');
@@ -113,6 +160,40 @@ Route::middleware('staff')->prefix('admin')->name('admin.')->group(function () {
     Route::put('/clientes/{client}', [ClientAdminController::class, 'update'])->name('clients.update');
     Route::post('/clientes/{client}/usuarios', [ClientAdminController::class, 'storeUser'])->name('clients.users.store');
     Route::post('/clientes/{client}/ver-como', [ImpersonationController::class, 'start'])->name('clients.impersonate');
+
+    // Solicitudes de cuenta (lo que antes era auto-registro).
+    Route::get('/solicitudes', [SolicitudCuentaAdminController::class, 'index'])->name('requests.index');
+    Route::post('/solicitudes/{lead}/aprobar', [SolicitudCuentaAdminController::class, 'approve'])->name('requests.approve');
+    Route::post('/solicitudes/{lead}/rechazar', [SolicitudCuentaAdminController::class, 'reject'])->name('requests.reject');
+
+    // Contratos, fichas y órdenes de servicio firmables.
+    Route::get('/contratos', [ContratoAdminController::class, 'index'])->name('contracts.index');
+    Route::post('/contratos/plantilla', [ContratoAdminController::class, 'uploadTemplate'])->name('contracts.template');
+    Route::get('/contratos/nuevo', [ContratoAdminController::class, 'create'])->name('contracts.create');
+    Route::post('/contratos', [ContratoAdminController::class, 'store'])->name('contracts.store');
+    Route::get('/contratos/{contract}', [ContratoAdminController::class, 'show'])->name('contracts.show');
+    Route::post('/contratos/{contract}/enviar', [ContratoAdminController::class, 'send'])->name('contracts.send');
+    Route::post('/contratos/{contract}/aceptar', [ContratoAdminController::class, 'accept'])->name('contracts.accept');
+    Route::post('/contratos/{contract}/corregir', [ContratoAdminController::class, 'reject'])->name('contracts.reject');
+    Route::post('/contratos/{contract}/cancelar', [ContratoAdminController::class, 'cancel'])->name('contracts.cancel');
+    Route::get('/contratos/{contract}/archivo/{tipo}/{i?}', [ContratoAdminController::class, 'download'])->name('contracts.download');
+
+    // Peticiones de proyecto de los clientes → ficha de proyecto u orden de servicio.
+    Route::get('/peticiones', [PeticionProyectoAdminController::class, 'index'])->name('project-requests.index');
+    Route::get('/peticiones/{projectRequest}', [PeticionProyectoAdminController::class, 'show'])->name('project-requests.show');
+    Route::put('/peticiones/{projectRequest}', [PeticionProyectoAdminController::class, 'update'])->name('project-requests.update');
+
+    // Mensajes con clientes.
+    Route::get('/mensajes', [MensajeAdminController::class, 'index'])->name('messages.index');
+    Route::post('/mensajes', [MensajeAdminController::class, 'broadcast'])->name('messages.broadcast');
+    Route::get('/mensajes/{client}', [MensajeAdminController::class, 'show'])->name('messages.show');
+    Route::post('/mensajes/{client}', [MensajeAdminController::class, 'store'])->name('messages.store');
+
+    // Términos y condiciones versionados.
+    Route::get('/terminos', [TerminosAdminController::class, 'index'])->name('terms.index');
+    Route::post('/terminos', [TerminosAdminController::class, 'store'])->name('terms.store');
+    Route::post('/terminos/{version}/publicar', [TerminosAdminController::class, 'publish'])->name('terms.publish');
+    Route::get('/terminos/{version}.pdf', [TerminosAdminController::class, 'pdf'])->name('terms.pdf');
 
     // Consultores (equipo interno). Solo super_admin — se valida en el controller.
     Route::get('/consultores', [ConsultantAdminController::class, 'index'])->name('consultants.index');

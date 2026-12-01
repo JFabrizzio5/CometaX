@@ -235,3 +235,31 @@ agregando al principio del `.htaccess` de la raíz:
 RewriteEngine On
 RewriteRule ^panel/ - [L]
 ```
+
+## Contratación en línea (dic 2026)
+
+Solicitud de cuenta, contrato/fichas/órdenes firmables, mensajes y términos versionados.
+Agrega dos librerías PHP (`tecnickcom/tcpdf`, `setasign/fpdi`): **`vendor/` no va en git**, así que
+después del `git pull` hay que correr composer.
+
+```bash
+cd /home/u413918370/domains/cometax.click/laravel && pwd -P
+git pull --ff-only origin main
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+php artisan cometax:certificado        # una sola vez: crea el sello en storage/app/private/firma/
+php artisan config:clear && php artisan view:clear
+```
+
+Nunca `route:cache` (rompe la raíz en `/panel`). Después:
+
+1. Respaldar fuera del servidor `storage/app/private/firma/` (el certificado del sello). Si se pierde,
+   los PDF viejos siguen verificándose por huella, pero los nuevos saldrían con otra identidad.
+2. `.env`: `COMETAX_COPIAS` (los correos de los dos prestadores) y, si se quieren prellenados, los
+   `COMETAX_P1_*`/`COMETAX_P2_*`. Luego `php artisan config:clear`.
+3. En el panel → **Contratos y firmas**: subir la plantilla (el contrato v1.0 firmado por los dos
+   prestadores, con mapa «Contrato llenable v1.0»). → **Términos**: subir y publicar la v1.0.
+4. Probar `https://cometax.click/panel/verificar` y `…/solicitar-cuenta`.
+
+`storage/app/private/contratos/` guarda los PDF firmados, identificaciones y firmas: entra en el
+respaldo diario de Hostinger, pero conviene un respaldo propio periódico.

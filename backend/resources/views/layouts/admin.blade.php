@@ -19,6 +19,19 @@
         'bell' => 'M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0',
         'card' => 'M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3M3.75 6h16.5a1.5 1.5 0 011.5 1.5v9a1.5 1.5 0 01-1.5 1.5H3.75a1.5 1.5 0 01-1.5-1.5v-9a1.5 1.5 0 011.5-1.5z',
         'idcard' => 'M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z',
+        'inbox' => 'M2.25 13.5h3.86a2.25 2.25 0 012.012 1.244l.256.512a2.25 2.25 0 002.013 1.244h3.218a2.25 2.25 0 002.013-1.244l.256-.512a2.25 2.25 0 012.013-1.244h3.859M12 3v8.25m0 0l-3-3m3 3l3-3M2.25 13.5V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18v-4.5',
+        'pen' => 'M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125',
+        'plus' => 'M12 4.5v15m7.5-7.5h-15',
+        'chat' => 'M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM2.25 12c0 4.556 4.03 8.25 9 8.25a9.764 9.764 0 002.555-.337A5.972 5.972 0 0018 20.25a6 6 0 01-1.555-.337 9.71 9.71 0 01-.2-.063M21.75 12c0-4.556-4.03-8.25-9-8.25s-9 3.694-9 8.25',
+        'doc' => 'M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z',
+    ];
+
+    // Lo que espera respuesta de CometaX: se muestra como número junto al menú.
+    $pend = [
+        'admin.requests.index' => \App\Models\Lead::where('source', 'solicitud_cuenta')->where('status', 'nuevo')->count(),
+        'admin.contracts.index' => \App\Models\Contract::where('status', 'firmado')->count(),
+        'admin.project-requests.index' => \App\Models\ProjectRequest::where('status', 'enviada')->count(),
+        'admin.messages.index' => \App\Models\ClientMessage::where('sender', 'cliente')->whereNull('read_at')->count(),
     ];
 
     $groups = [
@@ -29,6 +42,13 @@
             ['admin.incidents.index', 'admin.incidents.*', 'Incidencias', $ic['warn']],
             ['admin.appointments.calendar', 'admin.appointments.calendar', 'Calendario', $ic['cal']],
             ['admin.appointments.index', 'admin.appointments.index', 'Citas', $ic['clock']],
+        ],
+        'Clientes y firmas' => [
+            ['admin.requests.index', 'admin.requests.*', 'Solicitudes de cuenta', $ic['inbox']],
+            ['admin.contracts.index', 'admin.contracts.*', 'Contratos y firmas', $ic['pen']],
+            ['admin.project-requests.index', 'admin.project-requests.*', 'Peticiones de proyecto', $ic['plus']],
+            ['admin.messages.index', 'admin.messages.*', 'Mensajes', $ic['chat']],
+            ['admin.terms.index', 'admin.terms.*', 'Términos', $ic['doc']],
         ],
         'Negocio' => [
             ['admin.announcements.index', 'admin.announcements.*', 'Avisos', $ic['bell']],
@@ -64,7 +84,10 @@
                class="flex items-center gap-3 rounded-control px-4 py-2.5 text-sm font-medium transition
                       {{ $active ? 'bg-white text-black' : 'text-zinc-400 hover:bg-white/5 hover:text-white' }}">
               <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}" /></svg>
-              {{ $label }}
+              <span class="flex-1">{{ $label }}</span>
+              @if ($pend[$route] ?? 0)
+                <span class="min-w-5 rounded-full bg-violet-500 px-1.5 text-center text-[11px] font-semibold leading-5 text-white">{{ $pend[$route] }}</span>
+              @endif
             </a>
           @endforeach
         </div>

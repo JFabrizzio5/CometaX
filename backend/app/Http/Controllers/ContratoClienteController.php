@@ -1,0 +1,337 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Contract;
+use App\Models\TermsVersion;
+use App\Services\Firma\Contratacion;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Contratos, fichas y órdenes de servicio en el portal: el cliente llena sus
+ * datos, revisa el PDF con esos datos y firma (trazo o PDF subido) confirmando
+ * con un código que le llega al correo.
+ */
+class ContratoClienteController extends Controller
+{
+    public function __construct(private Contratacion $flujo) {}
+
+    public function index(): View
+    {
+        $client = auth()->user()->client;
+
+        return view('client.contracts', [
+            'contracts' => $client->contracts()->where('status', '!=', 'borrador')->latest()->get(),
+            'documents' => $client->documents()->latest()->get(),
+        ]);
+    }
+
+    public function show(Request $request, Contract $contract): View
+    {
+        $this->autorizar($contract);
+        $user = auth()->user();
+        $this->flujo->registrarVista($contract, $user);
+
+        $pasos = $contract->isContract() ? ['datos' => 'Tus datos', 'revisar' => 'Revisa', 'firmar' => 'Firma'] : ['revisar' => 'Revisa', 'firmar' => 'Firma'];
+        $faltantes = $contract->isContract() ? $this->faltantes($contract) : [];
+        $paso = $request->query('paso');
+        if (! array_key_exists((string) $paso, $pasos)) {
+            $paso = $faltantes ? array_key_first($pasos) : 'revisar';
+        }
+        if ($paso !== 'datos' && $faltantes) {
+            $paso = 'datos';
+        }
+
+        return view('client.contract-show', [
+            'contract' => $contract->load('termsVersion', 'events'),
+            'pasos' => $pasos,
+            'paso' => $paso,
+            'faltantes' => $faltantes,
+            'terms' => $contract->termsVersion ?? TermsVersion::current(),
+            'puedeFirmar' => $user->role === 'admin',
+            'bloqueados' => $contract->dato('_bloqueados', []),
+            'planes' => config('cometax.planes'),
+        ]);
+    }
+
+    public function saveData(Request $request, Contract $contract): RedirectResponse
+    {
+        $this->autorizar($contract);
+        abort_unless($contract->isContract() && $contract->isSignable(), 403);
+
+        // Lo pactado por CometaX llega deshabilitado en el formulario: se toma de lo guardado.
+        $request->merge(array_intersect_key($contract->data ?? [], array_flip($contract->dato('_bloqueados', []))));
+
+        $plan = in_array($request->input('contrata', $contract->dato('contrata')), ['plan', 'ambos'], true);
+        $extra = in_array($request->input('contrata', $contract->dato('contrata')), ['extra', 'ambos'], true);
+        $factura = $request->input('factura') === 'si';
+
+        $reglas = [
+            'cli_tipo' => ['required', Rule::in(['moral', 'fisica'])],
+            'cli_nombre' => ['required', 'string', 'max:200'],
+            'cli_rfc' => ['required', 'string', 'regex:/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/i'],
+            'cli_domicilio' => ['required', 'string', 'max:300'],
+            'cli_firmante' => ['required', 'string', 'max:150'],
+            'cli_cargo' => ['required', 'string', 'max:100'],
+            'cli_id' => ['required', 'string', 'max:100'],
+            'cli_escritura' => ['nullable', 'string', 'max:60'],
+            'cli_escritura_fecha' => ['nullable', 'date'],
+            'cli_notario' => ['nullable', 'string', 'max:100'],
+            'cli_poder' => ['nullable', 'string', 'max:100'],
+            'cli_correo' => ['required', 'email', 'max:150'],
+            'cli_emergencia' => ['nullable', 'string', 'max:150'],
+            'contrata' => ['required', Rule::in(['plan', 'extra', 'ambos'])],
+            'plan' => [Rule::requiredIf($plan), 'nullable', Rule::in(array_keys(config('cometax.planes')))],
+            'modalidad' => [Rule::requiredIf($plan), 'nullable', Rule::in(['congelado', 'mesames'])],
+            'pago' => [Rule::requiredIf($plan), 'nullable', Rule::in(['prepago', '30'])],
+            'plan_inicio' => [Rule::requiredIf($plan), 'nullable', 'date'],
+            'plan_dia_pago' => [Rule::requiredIf($plan), 'nullable', 'integer', 'between:1,28'],
+            'plan_adelantadas' => ['nullable', 'string', 'max:60'],
+            'extra_servicio' => [Rule::requiredIf($extra), 'nullable', 'string', 'max:200'],
+            'factura' => ['required', Rule::in(['si', 'no'])],
+            'fac_regimen' => [Rule::requiredIf($factura), 'nullable', 'string', 'max:100'],
+            'fac_cp' => [Rule::requiredIf($factura), 'nullable', 'digits:5'],
+            'fac_uso' => [Rule::requiredIf($factura), 'nullable', 'string', 'max:100'],
+            'fac_correo' => [Rule::requiredIf($factura), 'nullable', 'email', 'max:150'],
+            'portafolio' => ['required', Rule::in(['si', 'no'])],
+            'jurisdiccion' => ['nullable', 'string', 'max:100'],
+            'priv_nombre' => ['required', 'string', 'max:150'],
+            'priv_correo' => ['required', 'email', 'max:150'],
+            'priv_whatsapp' => ['nullable', 'string', 'max:30'],
+            'sensibles' => ['required', Rule::in(['si', 'no', 'nosabe'])],
+        ];
+        foreach (range(1, 5) as $n) {
+            foreach (['nombre' => 120, 'puesto' => 80, 'correo' => 150, 'whatsapp' => 30, 'autoriza' => 10] as $k => $max) {
+                $reglas["d{$n}_{$k}"] = ['nullable', 'string', 'max:'.$max];
+            }
+            foreach (['proyecto' => 120, 'objetivo' => 250, 'prioridad' => 20, 'estado' => 40] as $k => $max) {
+                $reglas["i{$n}_{$k}"] = ['nullable', 'string', 'max:'.$max];
+            }
+        }
+        foreach (range(1, 6) as $n) {
+            foreach (['nombre' => 80, 'funcion' => 150, 'tecnologia' => 80, 'hosting' => 80, 'entornos' => 10, 'criticidad' => 20] as $k => $max) {
+                $reglas["e{$n}_{$k}"] = ['nullable', 'string', 'max:'.$max];
+            }
+        }
+
+        $datos = $request->validate($reglas, [
+            'cli_rfc.regex' => 'El RFC no tiene un formato válido (12 caracteres para empresa, 13 para persona física).',
+            'required' => 'Falta este dato: :attribute.',
+            'required_if' => 'Falta este dato: :attribute.',
+        ], $this->nombres());
+
+        // Lo que CometaX ya pactó no lo cambia el cliente.
+        foreach ($contract->dato('_bloqueados', []) as $k) {
+            unset($datos[$k]);
+        }
+        $datos['cli_rfc'] = mb_strtoupper($datos['cli_rfc']);
+
+        // Mensualidad y plazo forzoso salen del catálogo si CometaX no los fijó.
+        $todo = array_merge($contract->data ?? [], $datos);
+        if (in_array($todo['contrata'] ?? '', ['plan', 'ambos'], true) && ! empty($todo['plan']) && ! empty($todo['modalidad'])) {
+            if (! in_array('plan_mensualidad', $contract->dato('_bloqueados', []), true)) {
+                $datos['plan_mensualidad'] = config("cometax.planes.{$todo['plan']}.{$todo['modalidad']}");
+            }
+            if (! in_array('plan_hasta', $contract->dato('_bloqueados', []), true) && ! empty($todo['plan_inicio'])) {
+                $meses = $todo['modalidad'] === 'congelado' ? 6 : 3;
+                $datos['plan_hasta'] = Carbon::parse($todo['plan_inicio'])->addMonthsNoOverflow($meses)->subDay()->toDateString();
+            }
+        }
+
+        $this->flujo->guardarDatos($contract, auth()->user(), $datos);
+
+        return redirect()->route('client.contracts.show', [$contract, 'paso' => 'revisar'])
+            ->with('status', 'Datos guardados. Revisa el contrato ya con tus datos.');
+    }
+
+    public function preview(Request $request, Contract $contract): Response
+    {
+        $this->autorizar($contract);
+        $paraFirmar = $request->query('modo') === 'firmar';
+
+        return response($this->flujo->vistaPrevia($contract, auth()->user(), $paraFirmar), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => ($paraFirmar ? 'attachment' : 'inline').'; filename="'.$contract->folio.($paraFirmar ? '-para-firmar' : '-vista-previa').'.pdf"',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    public function sendCode(Contract $contract): JsonResponse
+    {
+        $this->autorizar($contract);
+        abort_unless($contract->isSignable(), 403);
+        abort_unless(auth()->user()->role === 'admin', 403, 'Solo el administrador de la cuenta puede firmar.');
+
+        try {
+            $this->flujo->enviarCodigo($contract, auth()->user());
+        } catch (ValidationException $e) {
+            return response()->json(['message' => collect($e->errors())->flatten()->first()], 422);
+        }
+
+        return response()->json(['message' => 'Te enviamos un código de 6 dígitos a '.auth()->user()->email.'. Vence en '.config('cometax.firma.otp_minutos').' minutos.']);
+    }
+
+    public function sign(Request $request, Contract $contract): RedirectResponse
+    {
+        $this->autorizar($contract);
+        abort_unless($contract->isSignable(), 403);
+        $user = auth()->user();
+
+        if ($user->role !== 'admin') {
+            return back()->withErrors(['firma' => 'Solo el administrador de la cuenta puede firmar.']);
+        }
+        if ($contract->isContract() && $this->faltantes($contract)) {
+            return redirect()->route('client.contracts.show', [$contract, 'paso' => 'datos'])->withErrors(['datos' => 'Completa tus datos antes de firmar.']);
+        }
+
+        $pideId = $contract->isContract() && empty($contract->identity_files);
+        $data = $request->validate([
+            'metodo' => ['required', Rule::in(['trazo', 'pdf'])],
+            'firma_png' => ['required_if:metodo,trazo', 'nullable', 'string', 'max:900000'],
+            'pdf_firmado' => ['required_if:metodo,pdf', 'nullable', 'file', 'mimes:pdf', 'max:20480'],
+            'identificacion' => [$pideId ? 'required' : 'nullable', 'array', 'max:3'],
+            'identificacion.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'],
+            'acepto_leer' => ['accepted'],
+            'acepto_firma' => ['accepted'],
+            'codigo' => ['required', 'digits:6'],
+        ], [
+            'firma_png.required_if' => 'Dibuja tu firma en el recuadro.',
+            'pdf_firmado.required_if' => 'Sube el PDF firmado.',
+            'identificacion.required' => 'Adjunta tu identificación oficial (INE por ambos lados o pasaporte).',
+            'acepto_leer.accepted' => 'Confirma que leíste el documento y los términos.',
+            'acepto_firma.accepted' => 'Confirma que aceptas firmar electrónicamente.',
+            'codigo.required' => 'Escribe el código que te llegó al correo.',
+            'codigo.digits' => 'El código tiene 6 dígitos.',
+        ]);
+
+        $firma = $data['metodo'] === 'trazo'
+            ? ['metodo' => 'trazo', 'png' => $this->pngDeFirma($data['firma_png'])]
+            : ['metodo' => 'pdf', 'archivo' => $request->file('pdf_firmado')];
+
+        $this->flujo->firmar(
+            $contract, $user, $data['codigo'], $firma, $request->file('identificacion', []),
+            $this->consentimiento($contract, $user, $data['metodo']), $request,
+        );
+
+        return redirect()->route('client.contracts.show', $contract)
+            ->with('status', 'Firmaste el documento. Te enviamos por correo el PDF firmado; CometaX lo revisa y te manda el ejemplar final.');
+    }
+
+    public function download(Contract $contract, string $tipo): Response
+    {
+        $this->autorizar($contract);
+        $path = match ($tipo) {
+            'enviado' => $contract->source_path,
+            'firmado' => $contract->signed_path,
+            'final' => $contract->final_path,
+            'subido' => $contract->uploaded_pdf_path,
+            default => null,
+        };
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->download($path, "{$contract->folio}-{$tipo}.pdf");
+    }
+
+    // ------------------------------------------------------------------ apoyo
+
+    private function autorizar(Contract $c): void
+    {
+        abort_unless($c->client_id === auth()->user()->client_id && $c->status !== 'borrador', 403);
+    }
+
+    /** @return array<int, string> */
+    private function faltantes(Contract $c): array
+    {
+        $req = ['cli_tipo', 'cli_nombre', 'cli_rfc', 'cli_domicilio', 'cli_firmante', 'cli_cargo', 'cli_id', 'cli_correo', 'contrata', 'factura', 'portafolio', 'priv_nombre', 'priv_correo', 'sensibles'];
+
+        return array_values(array_filter($req, fn ($k) => blank($c->dato($k))));
+    }
+
+    private function pngDeFirma(string $dataUrl): string
+    {
+        $bin = preg_match('#^data:image/png;base64,([A-Za-z0-9+/=]+)$#', $dataUrl, $m) ? base64_decode($m[1], true) : false;
+        if ($bin === false || ! str_starts_with($bin, "\x89PNG") || strlen($bin) > 650000) {
+            throw ValidationException::withMessages(['firma_png' => 'La firma no se pudo leer. Bórrala y vuelve a dibujarla.']);
+        }
+
+        $img = @imagecreatefromstring($bin);
+        if (! $img || imagesx($img) < 200) {
+            throw ValidationException::withMessages(['firma_png' => 'La firma no se pudo leer. Bórrala y vuelve a dibujarla.']);
+        }
+
+        // Una firma de verdad pinta una buena cantidad de puntos; un clic suelto no.
+        $w = imagesx($img);
+        $h = imagesy($img);
+        $tinta = 0;
+        for ($x = 0; $x < $w; $x += 3) {
+            for ($y = 0; $y < $h; $y += 3) {
+                if (((imagecolorat($img, $x, $y) >> 24) & 0x7F) < 64) {
+                    $tinta++;
+                }
+            }
+        }
+        if ($tinta < 60) {
+            imagedestroy($img);
+            throw ValidationException::withMessages(['firma_png' => 'La firma está casi vacía. Dibújala completa.']);
+        }
+
+        // Se recorta el espacio vacío alrededor para que la firma llene su recuadro en el PDF.
+        imagesavealpha($img, true);
+        $recorte = imagecropauto($img, IMG_CROP_TRANSPARENT);
+        if ($recorte !== false && imagesx($recorte) > 20 && imagesy($recorte) > 10) {
+            $pad = 12;
+            $lienzo = imagecreatetruecolor(imagesx($recorte) + 2 * $pad, imagesy($recorte) + 2 * $pad);
+            imagesavealpha($lienzo, true);
+            imagealphablending($lienzo, false);
+            imagefill($lienzo, 0, 0, imagecolorallocatealpha($lienzo, 0, 0, 0, 127));
+            imagecopy($lienzo, $recorte, $pad, $pad, 0, 0, imagesx($recorte), imagesy($recorte));
+            ob_start();
+            imagepng($lienzo);
+            $bin = ob_get_clean();
+            imagedestroy($lienzo);
+            imagedestroy($recorte);
+        }
+        imagedestroy($img);
+
+        return $bin;
+    }
+
+    private function consentimiento(Contract $c, $user, string $metodo): string
+    {
+        $t = $c->termsVersion ?? TermsVersion::current();
+        $quien = $c->dato('cli_firmante') ?: $user->name;
+        $por = $c->dato('cli_nombre') ?: $c->client->name;
+
+        return "Yo, {$quien}, por mi propio derecho o en representación de {$por}, declaro que leí «{$c->title}» "
+            ."(folio {$c->folio}, huella SHA-256 {$c->source_sha256})"
+            .($t ? " y los Términos y condiciones versión {$t->version} (huella SHA-256 {$t->sha256})" : '')
+            .', que los datos que capturé son verdaderos y que tengo facultades para obligarme. '
+            .'Acepto firmar por medios electrónicos y reconozco que esta firma tiene la misma validez que mi firma autógrafa, '
+            .'conforme a los artículos 89, 90 y 93 del Código de Comercio y 1803 y 1834 bis del Código Civil Federal. '
+            .($metodo === 'trazo' ? 'Reconozco como mía la firma que tracé en el portal. ' : 'Reconozco como mío el PDF firmado que subí al portal. ')
+            ."Confirmé mi identidad con un código de un solo uso enviado a {$user->email}.";
+    }
+
+    private function nombres(): array
+    {
+        return [
+            'cli_tipo' => 'tipo de persona', 'cli_nombre' => 'razón social o nombre', 'cli_rfc' => 'RFC',
+            'cli_domicilio' => 'domicilio', 'cli_firmante' => 'quién firma', 'cli_cargo' => 'cargo',
+            'cli_id' => 'identificación de quien firma', 'cli_correo' => 'correo para notificaciones',
+            'contrata' => 'qué contratas', 'plan' => 'plan', 'modalidad' => 'modalidad', 'pago' => 'forma de pago de la mensualidad',
+            'plan_inicio' => 'fecha de inicio', 'plan_dia_pago' => 'día de pago', 'extra_servicio' => 'servicio extra',
+            'factura' => '¿necesitas factura?', 'fac_regimen' => 'régimen fiscal', 'fac_cp' => 'C.P. fiscal',
+            'fac_uso' => 'uso de CFDI', 'fac_correo' => 'correo para facturas', 'portafolio' => 'permiso de portafolio',
+            'priv_nombre' => 'responsable de datos personales', 'priv_correo' => 'correo del responsable de datos',
+            'sensibles' => 'si tus sistemas tratan datos sensibles',
+        ];
+    }
+}

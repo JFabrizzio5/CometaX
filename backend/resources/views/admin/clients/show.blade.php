@@ -20,9 +20,11 @@
       <form method="POST" action="{{ route('admin.clients.impersonate', $client) }}">
         @csrf
         <button class="h-11 flex items-center rounded-control border border-amber-500/40 bg-amber-500/10 px-4 font-mono text-xs uppercase tracking-widest text-amber-200 transition hover:bg-amber-500/20">
-          Ver como cliente
+          Entrar como cliente
         </button>
       </form>
+      <a href="{{ route('admin.messages.show', $client) }}" class="h-11 flex items-center rounded-control border border-white/15 px-4 font-mono text-xs uppercase tracking-widest text-zinc-300 transition hover:border-white/30 hover:text-white">Mensajes</a>
+      <a href="{{ route('admin.contracts.create', ['tipo' => 'contrato', 'client' => $client->id]) }}" class="h-11 flex items-center rounded-control bg-violet-600 px-4 font-mono text-xs uppercase tracking-widest text-white transition hover:bg-violet-500">+ Contrato</a>
       <a href="{{ route('admin.projects.create', ['client' => $client->id]) }}"
          class="h-11 flex items-center rounded-control bg-white px-4 font-mono text-xs uppercase tracking-widest text-black transition hover:bg-zinc-200">
         + Proyecto
@@ -90,6 +92,35 @@
       </form>
     </section>
 
+  </div>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-2">
+    <section class="card">
+      <div class="flex items-center justify-between">
+        <h2 class="kicker">Contratos, fichas y órdenes</h2>
+        <a href="{{ route('admin.contracts.create', ['tipo' => 'ficha_proyecto', 'client' => $client->id]) }}" class="text-xs text-violet-300 underline">+ ficha</a>
+      </div>
+      <ul class="mt-4 divide-y divide-white/5">
+        @forelse ($client->contracts()->latest()->get() as $c)
+          <li class="py-3 flex items-center justify-between gap-3">
+            <a href="{{ route('admin.contracts.show', $c) }}" class="text-sm hover:underline"><span class="font-mono">{{ $c->folio }}</span> · {{ $c->kindLabel() }}</a>
+            @include('partials.estado', ['estado' => $c->status, 'texto' => $c->statusLabel()])
+          </li>
+        @empty
+          <li class="py-6 text-center text-sm text-zinc-500">Sin documentos. Crea su contrato.</li>
+        @endforelse
+      </ul>
+    </section>
+    <section class="card">
+      <h2 class="kicker">Accesos del equipo a su portal</h2>
+      <ul class="mt-4 divide-y divide-white/5 text-sm">
+        @forelse (\App\Models\StaffAccessLog::where('client_id', $client->id)->with('consultant')->latest('started_at')->limit(8)->get() as $log)
+          <li class="py-2.5 flex justify-between gap-3"><span>{{ $log->consultant?->name ?? '—' }}</span><span class="text-xs text-zinc-500">{{ $log->started_at->format('d/m/Y H:i') }}{{ $log->ended_at ? ' – '.$log->ended_at->format('H:i') : '' }}</span></li>
+        @empty
+          <li class="py-6 text-center text-zinc-500">Nadie ha entrado como este cliente.</li>
+        @endforelse
+      </ul>
+    </section>
   </div>
 
   <section class="mt-6 rounded-card border border-white/10 bg-white/[0.03] p-6">

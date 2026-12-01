@@ -22,6 +22,9 @@ return [
     ))),
 
     // Dominios permitidos para el alta de clientes con Google. Vacío = cualquiera.
+    // Alta automática con Google. Apagada: las cuentas se solicitan y se aprueban.
+    'google_signup' => (bool) env('FEATURE_GOOGLE_SIGNUP', false),
+
     'allowed_signup_domains' => array_values(array_filter(array_map(
         fn (string $domain): string => mb_strtolower(trim($domain)),
         explode(',', (string) env('ALLOWED_SIGNUP_DOMAINS', '')),

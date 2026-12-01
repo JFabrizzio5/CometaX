@@ -92,6 +92,12 @@ class ResolveGoogleAccount
             return $user;
         }
 
+        // Las cuentas nuevas se piden en /solicitar-cuenta y CometaX las aprueba.
+        // Google solo da acceso a quien ya tiene usuario (FEATURE_GOOGLE_SIGNUP lo reabre).
+        if (! config('features.google_signup')) {
+            throw new RuntimeException('Ese correo todavía no tiene cuenta. Solicítala en «Solicitar cuenta» y te avisamos al aprobarla.');
+        }
+
         $this->guardSignupDomain($email);
 
         return $this->createTenant($googleUser, $email);

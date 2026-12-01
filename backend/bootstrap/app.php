@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'payments.available' => \App\Http\Middleware\EnsurePaymentsAvailable::class,
             'staff' => \App\Http\Middleware\EnsureConsultantIsStaff::class,
+            'solo.cliente' => \App\Http\Middleware\BloquearVistaComoCliente::class,
         ]);
 
         // Stripe firma sus webhooks con STRIPE_WEBHOOK_SECRET; no manda token CSRF.

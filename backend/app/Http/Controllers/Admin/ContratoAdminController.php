@@ -1,0 +1,220 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Client;
+use App\Models\Contract;
+use App\Models\ContractTemplate;
+use App\Models\Project;
+use App\Models\ProjectRequest;
+use App\Services\Firma\Bitacora;
+use App\Services\Firma\Contratacion;
+use App\Services\Firma\SelloCometax;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use setasign\Fpdi\PdfParser\StreamReader;
+use setasign\Fpdi\Tcpdf\Fpdi;
+use Symfony\Component\HttpFoundation\Response;
+
+class ContratoAdminController extends Controller
+{
+    /** Campos comerciales que, si CometaX los llena, el cliente ya no puede cambiar. */
+    private const PACTADOS = ['contrata', 'plan', 'modalidad', 'pago', 'plan_inicio', 'plan_dia_pago', 'extra_servicio', 'plan_mensualidad', 'plan_hasta'];
+
+    public function __construct(private Contratacion $flujo) {}
+
+    public function index(Request $request, SelloCometax $sello): View
+    {
+        $q = Contract::with('client')->latest();
+        if ($s = $request->query('estado')) {
+            $q->where('status', $s);
+        }
+
+        return view('admin.contracts.index', [
+            'contracts' => $q->paginate(30)->withQueryString(),
+            'template' => ContractTemplate::current(),
+            'porAceptar' => Contract::where('status', 'firmado')->count(),
+            'sello' => $sello->disponible() ? $sello->huella() : null,
+        ]);
+    }
+
+    public function uploadTemplate(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'version' => ['required', 'string', 'max:20'],
+            'layout' => ['nullable', Rule::in(['contrato-v1.0'])],
+            'file' => ['required', 'file', 'mimes:pdf', 'max:20480'],
+        ]);
+
+        $bin = $request->file('file')->get();
+        try {
+            $paginas = (new Fpdi)->setSourceFile(StreamReader::createByString($bin));
+        } catch (\Throwable $e) {
+            return back()->withErrors(['file' => 'No se pudo leer el PDF para sellarlo (probablemente viene comprimido en formato PDF 1.5+). Expórtalo como PDF 1.4 o con «Imprimir → Guardar como PDF».']);
+        }
+
+        if ($data['layout'] && $paginas !== (require resource_path("plantillas/{$data['layout']}.php"))['paginas']) {
+            return back()->withErrors(['layout' => "La plantilla tiene {$paginas} hojas y el mapa {$data['layout']} espera otra cantidad. Sube el contrato correcto o elige «sin mapa»."]);
+        }
+
+        $sha = hash('sha256', $bin);
+        $path = "plantillas/contrato-{$data['version']}-".substr($sha, 0, 12).'.pdf';
+        Storage::disk('local')->put($path, $bin);
+
+        ContractTemplate::query()->update(['active' => false]);
+        ContractTemplate::create([...$data, 'file_path' => $path, 'sha256' => $sha, 'pages' => $paginas, 'active' => true, 'uploaded_by' => auth('consultant')->id()]);
+
+        return back()->with('status', "Plantilla {$data['version']} cargada ({$paginas} hojas). Los contratos nuevos la usan; los ya enviados conservan la suya.");
+    }
+
+    public function create(Request $request): View
+    {
+        return view('admin.contracts.create', [
+            'clients' => Client::orderBy('name')->get(),
+            'projects' => Project::orderBy('name')->get(['id', 'name', 'client_id']),
+            'kind' => in_array($request->query('tipo'), array_keys(Contract::KINDS), true) ? $request->query('tipo') : 'contrato',
+            'clientId' => $request->query('client'),
+            'template' => ContractTemplate::current(),
+            'defaults' => config('cometax.contrato_defaults'),
+            'planes' => config('cometax.planes'),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $kind = $request->input('kind');
+        $base = $request->validate([
+            'client_id' => ['required', 'exists:clients,id'],
+            'kind' => ['required', Rule::in(array_keys(Contract::KINDS))],
+            'title' => ['nullable', 'string', 'max:200'],
+            'project_id' => ['nullable', 'exists:projects,id'],
+            'project_request_id' => ['nullable', 'exists:project_requests,id'],
+            'enviar' => ['nullable', 'boolean'],
+            'data._mensaje' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $reglas = $kind === 'contrato' ? [
+            'data.ciudad_firma' => ['nullable', 'string', 'max:100'],
+            'data.p1_rfc' => ['nullable', 'string', 'max:13'], 'data.p1_regimen' => ['nullable', 'string', 'max:100'], 'data.p1_id' => ['nullable', 'string', 'max:100'],
+            'data.p2_rfc' => ['nullable', 'string', 'max:13'], 'data.p2_regimen' => ['nullable', 'string', 'max:100'], 'data.p2_id' => ['nullable', 'string', 'max:100'],
+            'data.p_domicilio' => ['nullable', 'string', 'max:300'],
+            'data.contrata' => ['nullable', Rule::in(['plan', 'extra', 'ambos'])],
+            'data.plan' => ['nullable', Rule::in(array_keys(config('cometax.planes')))],
+            'data.modalidad' => ['nullable', Rule::in(['congelado', 'mesames'])],
+            'data.pago' => ['nullable', Rule::in(['prepago', '30'])],
+            'data.plan_inicio' => ['nullable', 'date'],
+            'data.plan_dia_pago' => ['nullable', 'integer', 'between:1,28'],
+            'data.plan_mensualidad' => ['nullable', 'numeric', 'min:0'],
+            'data.plan_hasta' => ['nullable', 'date'],
+            'data.plan_diagnostico' => ['nullable', 'string', 'max:60'],
+            'data.extra_servicio' => ['nullable', 'string', 'max:200'],
+            'data.extra_precio' => ['nullable', 'numeric', 'min:0'],
+            'data.cobra' => ['required', Rule::in(['joseph', 'jose'])],
+            'data.metodo' => ['required', Rule::in(['transferencia', 'efectivo', 'otro'])],
+            'data.pago_clabe' => ['nullable', 'digits:18'],
+            'data.pago_banco' => ['nullable', 'string', 'max:150'],
+            'data.pago_otro' => ['nullable', 'string', 'max:150'],
+            'data.anexo_f' => ['required', Rule::in(['si', 'no'])],
+            'data.condiciones_particulares' => ['nullable', 'string', 'max:1500'],
+        ] : [
+            'data.proyecto' => ['required', 'string', 'max:200'],
+            'data.contrato_folio' => ['nullable', 'string', 'max:40'],
+            'data.objetivo' => ['required', 'string', 'max:2000'],
+            'data.entregables' => ['required', 'string', 'max:3000'],
+            'data.fuera_alcance' => ['required', 'string', 'max:2000'],
+            'data.tamano' => ['nullable', Rule::in(['chico', 'mediano', 'grande', 'no aplica'])],
+            'data.etapas' => ['nullable', 'string', 'max:2000'],
+            'data.fecha_inicio' => ['nullable', 'string', 'max:40'],
+            'data.fecha_entrega' => ['nullable', 'string', 'max:40'],
+            'data.criterios' => ['required', 'string', 'max:2000'],
+            'data.precio' => [$kind === 'orden_servicio' ? 'required' : 'nullable', 'string', 'max:100'],
+            'data.anticipo' => ['nullable', 'string', 'max:100'],
+            'data.notas' => ['nullable', 'string', 'max:1500'],
+        ];
+        $data = array_filter($request->validate($reglas)['data'] ?? [], fn ($v) => $v !== null && $v !== '');
+        if (filled($base['data']['_mensaje'] ?? null)) {
+            $data['_mensaje'] = $base['data']['_mensaje'];
+        }
+        if ($kind === 'contrato') {
+            $data['_bloqueados'] = array_values(array_intersect(self::PACTADOS, array_keys($data)));
+        }
+
+        $contract = $this->flujo->crear(Client::findOrFail($base['client_id']), $kind, $data, auth('consultant')->user(), [
+            'title' => $base['title'] ?? null,
+            'project_id' => $base['project_id'] ?? null,
+            'project_request_id' => $request->input('project_request_id'),
+        ]);
+
+        if ($peticion = ProjectRequest::find($request->input('project_request_id'))) {
+            $peticion->update(['contract_id' => $contract->id, 'status' => $request->boolean('enviar') ? 'cotizada' : 'en_revision']);
+        }
+
+        if ($request->boolean('enviar')) {
+            $this->flujo->enviar($contract, auth('consultant')->user());
+
+            return redirect()->route('admin.contracts.show', $contract)->with('status', "Enviado al cliente ({$contract->folio}). Le llegó un correo con las instrucciones.");
+        }
+
+        return redirect()->route('admin.contracts.show', $contract)->with('status', "Borrador {$contract->folio} creado. Revísalo y envíalo cuando esté listo.");
+    }
+
+    public function show(Contract $contract, Bitacora $bitacora): View
+    {
+        return view('admin.contracts.show', [
+            'contract' => $contract->load('client', 'events', 'template', 'termsVersion', 'signer', 'acceptedBy', 'projectRequest'),
+            'cadena' => $bitacora->verificar($contract),
+        ]);
+    }
+
+    public function send(Contract $contract): RedirectResponse
+    {
+        $this->flujo->enviar($contract, auth('consultant')->user());
+
+        return back()->with('status', 'Enviado. Al cliente le llegó el correo con las instrucciones para firmar.');
+    }
+
+    public function accept(Request $request, Contract $contract): RedirectResponse
+    {
+        $request->validate(['confirmo' => ['accepted']], ['confirmo.accepted' => 'Confirma que revisaste datos, firma e identificación.']);
+        $this->flujo->aceptar($contract, auth('consultant')->user(), $request);
+
+        return back()->with('status', 'Aceptado. Se generó el ejemplar final y se envió al cliente con copia al buzón.');
+    }
+
+    public function reject(Request $request, Contract $contract): RedirectResponse
+    {
+        $data = $request->validate(['motivo' => ['required', 'string', 'max:1000']]);
+        $this->flujo->rechazar($contract, auth('consultant')->user(), $data['motivo']);
+
+        return back()->with('status', 'Le pedimos la corrección al cliente por correo.');
+    }
+
+    public function cancel(Request $request, Contract $contract): RedirectResponse
+    {
+        abort_if($contract->status === 'vigente', 403, 'Un documento vigente no se cancela aquí: se termina conforme al contrato.');
+        $this->flujo->cancelar($contract, auth('consultant')->user(), $request->input('motivo'));
+
+        return back()->with('status', 'Documento cancelado.');
+    }
+
+    public function download(Contract $contract, string $tipo, ?int $i = null): Response
+    {
+        $path = match ($tipo) {
+            'enviado' => $contract->source_path,
+            'firmado' => $contract->signed_path,
+            'final' => $contract->final_path,
+            'subido' => $contract->uploaded_pdf_path,
+            'firma' => $contract->signature_path,
+            'identificacion' => $contract->identity_files[$i ?? 0]['path'] ?? null,
+            default => null,
+        };
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path, $contract->folio.'-'.basename($path));
+    }
+}

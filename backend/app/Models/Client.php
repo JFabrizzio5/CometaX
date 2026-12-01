@@ -56,4 +56,32 @@ class Client extends Model
     {
         return $this->hasMany(Announcement::class);
     }
+
+    public function contracts(): HasMany
+    {
+        return $this->hasMany(Contract::class);
+    }
+
+    public function projectRequests(): HasMany
+    {
+        return $this->hasMany(ProjectRequest::class);
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(ClientMessage::class);
+    }
+
+    public function termsAcceptances(): HasMany
+    {
+        return $this->hasMany(TermsAcceptance::class);
+    }
+
+    /** Usuarios a quienes se les escribe: los admins del cliente o, si no hay, todos. */
+    public function notifiableUsers()
+    {
+        $admins = $this->users()->where('role', 'admin')->get();
+
+        return $admins->isNotEmpty() ? $admins : $this->users()->get();
+    }
 }

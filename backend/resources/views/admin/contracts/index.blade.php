@@ -1,0 +1,85 @@
+@extends('layouts.admin')
+
+@section('title', 'Contratos y firmas')
+
+@section('admin-content')
+
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="kicker">Clientes y firmas</p>
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight">Contratos, fichas y órdenes</h1>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="{{ route('admin.contracts.create', ['tipo' => 'contrato']) }}" class="btn-pri">+ Contrato</a>
+      <a href="{{ route('admin.contracts.create', ['tipo' => 'ficha_proyecto']) }}" class="btn">+ Ficha de proyecto</a>
+      <a href="{{ route('admin.contracts.create', ['tipo' => 'orden_servicio']) }}" class="btn">+ Orden de servicio</a>
+    </div>
+  </div>
+
+  @if ($porAceptar)
+    <a href="{{ route('admin.contracts.index', ['estado' => 'firmado']) }}" class="mt-6 flex items-center justify-between rounded-card border border-sky-400/40 bg-sky-500/10 px-5 py-3 text-sm text-sky-100">
+      <span><b>{{ $porAceptar }} documento(s) firmado(s) esperan tu aceptación.</b> Revisa datos, firma e identificación y acéptalos.</span><span>Revisar →</span>
+    </a>
+  @endif
+
+  <div class="mt-6 grid gap-4 lg:grid-cols-2">
+    <section class="card">
+      <p class="kicker">Plantilla del contrato</p>
+      @if ($template)
+        <p class="mt-2 text-sm">{{ $template->name }} · v{{ $template->version }} · {{ $template->pages }} hojas · {{ $template->layout ? 'datos sobre los campos' : 'datos en hoja anexa' }}</p>
+        <p class="mt-1 break-all font-mono text-[10px] text-zinc-500">SHA-256 {{ $template->sha256 }}</p>
+      @else
+        <p class="mt-2 text-sm text-amber-200">Falta subir el contrato firmado por los dos prestadores. Sin plantilla no se pueden crear contratos.</p>
+      @endif
+      <details class="mt-4" @if (! $template) open @endif>
+        <summary class="cursor-pointer text-sm text-violet-300">Subir {{ $template ? 'otra versión' : 'plantilla' }}</summary>
+        <form method="POST" action="{{ route('admin.contracts.template') }}" enctype="multipart/form-data" class="mt-4 grid gap-3 sm:grid-cols-2">
+          @csrf
+          <div><label class="lbl">Nombre</label><input name="name" value="Contrato de prestación de servicios tecnológicos" class="inp" required></div>
+          <div><label class="lbl">Versión</label><input name="version" value="1.0" class="inp" required></div>
+          <div class="sm:col-span-2"><label class="lbl">Mapa de campos</label>
+            <select name="layout" class="inp"><option value="contrato-v1.0">Contrato llenable v1.0 (11 hojas): escribe los datos sobre cada campo</option><option value="">Sin mapa: los datos van en una hoja anexa</option></select></div>
+          <div class="sm:col-span-2"><label class="lbl">PDF firmado por Joseph y José Ángel</label><input type="file" name="file" accept="application/pdf" class="mt-2 block w-full text-sm text-zinc-300 file:mr-3 file:rounded-control file:border-0 file:bg-white file:px-4 file:py-2 file:text-sm file:font-semibold file:text-black" required></div>
+          <button class="btn-pri sm:col-span-2">Cargar plantilla</button>
+        </form>
+      </details>
+    </section>
+    <section class="card text-sm">
+      <p class="kicker">Sello digital de CometaX</p>
+      @if ($sello)
+        <p class="mt-2 text-emerald-200">Activo. Cada PDF firmado sale sellado.</p>
+        <p class="mt-1 break-all font-mono text-[10px] text-zinc-500">{{ $sello }}</p>
+      @else
+        <p class="mt-2 text-amber-200">Sin certificado: los PDF salen sin sello. En el servidor corre <code class="font-mono">php artisan cometax:certificado</code>.</p>
+      @endif
+      <p class="mt-3 text-zinc-400">Además del sello, cada documento lleva rúbrica por hoja, códigos de hoja, QR, huellas SHA-256 por correo y bitácora encadenada. Verificación pública en <a class="text-violet-300 underline" href="{{ route('verify.show') }}" target="_blank">/verificar</a>.</p>
+    </section>
+  </div>
+
+  <div class="mt-6 flex flex-wrap gap-2 text-xs">
+    @foreach (['' => 'Todos'] + \App\Models\Contract::STATUS as $k => $t)
+      <a href="{{ route('admin.contracts.index', $k ? ['estado' => $k] : []) }}" class="rounded-full border px-3 py-1.5 {{ request('estado', '') === $k ? 'border-white bg-white text-black' : 'border-white/15 text-zinc-400 hover:text-white' }}">{{ $t }}</a>
+    @endforeach
+  </div>
+
+  <div class="mt-4 overflow-x-auto rounded-card border border-white/10">
+    <table class="w-full text-sm">
+      <thead class="bg-white/[0.03] text-left font-mono text-[10px] uppercase tracking-widest text-zinc-500"><tr><th class="px-4 py-3">Folio</th><th class="px-4 py-3">Cliente</th><th class="px-4 py-3">Documento</th><th class="px-4 py-3">Estado</th><th class="px-4 py-3">Actualizado</th></tr></thead>
+      <tbody class="divide-y divide-white/5">
+        @forelse ($contracts as $c)
+          <tr class="hover:bg-white/[0.02]">
+            <td class="px-4 py-3"><a href="{{ route('admin.contracts.show', $c) }}" class="font-mono hover:underline">{{ $c->folio }}</a></td>
+            <td class="px-4 py-3">{{ $c->client->name }}</td>
+            <td class="px-4 py-3 text-zinc-400">{{ $c->kindLabel() }}</td>
+            <td class="px-4 py-3">@include('partials.estado', ['estado' => $c->status, 'texto' => $c->statusLabel()])</td>
+            <td class="px-4 py-3 text-xs text-zinc-500">{{ $c->updated_at->format('d/m/Y H:i') }}</td>
+          </tr>
+        @empty
+          <tr><td colspan="5" class="px-4 py-10 text-center text-zinc-500">Sin documentos.</td></tr>
+        @endforelse
+      </tbody>
+    </table>
+  </div>
+  <div class="mt-4">{{ $contracts->links() }}</div>
+
+@endsection

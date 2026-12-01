@@ -32,6 +32,7 @@
           <th class="px-6 py-4 font-medium">Usuarios</th>
           <th class="px-6 py-4 font-medium">Proyectos</th>
           <th class="px-6 py-4 font-medium">Alta</th>
+          <th class="px-6 py-4 font-medium text-right">Acciones</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-white/5">
@@ -45,10 +46,18 @@
             <td class="px-6 py-4 font-mono text-zinc-400">{{ $client->users_count }}</td>
             <td class="px-6 py-4 font-mono text-zinc-400">{{ $client->projects_count }}</td>
             <td class="px-6 py-4 font-mono text-xs text-zinc-400">{{ $client->created_at->format('d/m/Y') }}</td>
+            <td class="px-6 py-4">
+              <div class="flex justify-end gap-2">
+                <a href="{{ route('admin.messages.show', $client) }}" class="btn h-8 px-3 text-xs">Mensaje</a>
+                <form method="POST" action="{{ route('admin.clients.impersonate', $client) }}">@csrf
+                  <button class="h-8 rounded-control border border-amber-500/40 bg-amber-500/10 px-3 text-xs text-amber-200 transition hover:bg-amber-500/20" title="Entra a su portal tal como lo ve; no puede firmar por él">Entrar como cliente</button>
+                </form>
+              </div>
+            </td>
           </tr>
         @empty
           <tr>
-            <td colspan="5" class="px-6 py-16 text-center text-sm text-zinc-500">
+            <td colspan="6" class="px-6 py-16 text-center text-sm text-zinc-500">
               {{ $q !== '' ? 'Sin resultados para «'.$q.'».' : 'Todavía no hay clientes. Crea el primero.' }}
             </td>
           </tr>

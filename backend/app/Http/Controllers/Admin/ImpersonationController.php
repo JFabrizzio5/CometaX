@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\Consultant;
+use App\Models\StaffAccessLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 
@@ -42,6 +43,12 @@ class ImpersonationController extends Controller
         // el consultor DESPUÉS para que sobreviva la rotación.
         session()->regenerate();
         session()->put(self::KEY, $consultantId);
+        // Queda registro de quién entró, a qué cliente y cuándo.
+        $log = StaffAccessLog::create([
+            'consultant_id' => $consultantId, 'client_id' => $client->id, 'user_id' => $user->id,
+            'ip' => request()->ip(), 'started_at' => now(),
+        ]);
+        session()->put('impersonation_log_id', $log->id);
 
         return redirect()->route('dashboard');
     }
@@ -50,6 +57,9 @@ class ImpersonationController extends Controller
     public function stop(): RedirectResponse
     {
         $consultantId = session()->pull(self::KEY);
+        if ($logId = session()->pull('impersonation_log_id')) {
+            StaffAccessLog::whereKey($logId)->update(['ended_at' => now()]);
+        }
 
         if ($consultantId === null) {
             return redirect()->route('login');

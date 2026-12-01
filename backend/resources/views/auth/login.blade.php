@@ -52,7 +52,8 @@
 
     <p class="mt-4 text-center text-sm text-zinc-400">
       ¿No tienes cuenta?
-      <a href="{{ route('register') }}" class="text-white underline underline-offset-4 hover:text-zinc-200">Crear una</a>
+      <a href="{{ route('account-request.create') }}" class="text-white underline underline-offset-4 hover:text-zinc-200">Solicítala</a>
+      · <a href="{{ route('password.client.request') }}" class="text-zinc-300 underline underline-offset-4 hover:text-white">Olvidé mi contraseña</a>
     </p>
 
     <div class="mt-6 flex items-center gap-3">

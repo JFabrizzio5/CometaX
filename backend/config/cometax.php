@@ -1,0 +1,57 @@
+<?php
+
+/*
+ * Datos de negocio de CometaX que usan la contratación en línea, los correos
+ * y el portal. Los precios salen del catálogo de planes 2026 (IVA incluido).
+ */
+
+return [
+
+    // Buzón oficial: todo lo formal (firmas, solicitudes, avisos) termina aquí.
+    'buzon' => env('COMETAX_BUZON', 'contact@cometax.click'),
+
+    // Copias ocultas de cada correo del proceso (separadas por coma). Según los
+    // términos: contact@ con copia a los dos prestadores.
+    'copias' => array_values(array_filter(array_map('trim', explode(',', (string) env('COMETAX_COPIAS', ''))))),
+
+    'horario' => 'lunes a viernes de 12:00 a 19:00, hora de la Ciudad de México',
+
+    'whatsapp' => [
+        ['nombre' => 'Joseph Fabrizzio Hernández González', 'numero' => '+52 55 3665 5266'],
+        ['nombre' => 'José Ángel Soriano Aguilar', 'numero' => '+52 55 3235 1392'],
+    ],
+
+    'prestadores' => [
+        'joseph' => 'Joseph Fabrizzio Hernández González',
+        'jose' => 'José Ángel Soriano Aguilar',
+    ],
+
+    // Valores por defecto de los campos que llena CometaX en el contrato.
+    'contrato_defaults' => [
+        'ciudad_firma' => env('COMETAX_CIUDAD_FIRMA', 'Ciudad de México'),
+        'p1_rfc' => env('COMETAX_P1_RFC', ''),
+        'p1_regimen' => env('COMETAX_P1_REGIMEN', ''),
+        'p1_id' => env('COMETAX_P1_ID', ''),
+        'p2_rfc' => env('COMETAX_P2_RFC', ''),
+        'p2_regimen' => env('COMETAX_P2_REGIMEN', ''),
+        'p2_id' => env('COMETAX_P2_ID', ''),
+        'p_domicilio' => env('COMETAX_DOMICILIO', ''),
+    ],
+
+    // Mensualidad con IVA incluido: [precio congelado 6 meses, mes a mes].
+    'planes' => [
+        'essential' => ['nombre' => 'Essential', 'congelado' => 20000, 'mesames' => 23500],
+        'growth' => ['nombre' => 'Growth', 'congelado' => 43000, 'mesames' => 50500],
+        'enterprise' => ['nombre' => 'Enterprise', 'congelado' => 61000, 'mesames' => 72000],
+    ],
+
+    'firma' => [
+        // Vigencia del código que se manda al correo para confirmar la firma.
+        'otp_minutos' => 15,
+        'otp_intentos' => 5,
+        // Certificado con el que CometaX sella cada PDF (php artisan cometax:certificado).
+        'certificado' => 'firma/cometax-sello.crt',
+        'llave' => 'firma/cometax-sello.key',
+        'llave_password' => env('COMETAX_SELLO_PASSWORD', ''),
+    ],
+];

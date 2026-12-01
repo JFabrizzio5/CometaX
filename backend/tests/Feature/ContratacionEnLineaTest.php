@@ -1,0 +1,374 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\CorreoCometax;
+use App\Models\Client;
+use App\Models\ClientMessage;
+use App\Models\Consultant;
+use App\Models\Contract;
+use App\Models\ContractEvent;
+use App\Models\Lead;
+use App\Models\ProjectRequest;
+use App\Models\TermsVersion;
+use App\Models\User;
+use App\Services\Correos;
+use App\Services\Firma\Bitacora;
+use App\Services\Firma\SelloCometax;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class ContratacionEnLineaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Consultant $staff;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+        Storage::fake('local');
+        app(SelloCometax::class)->generar();
+
+        $this->staff = Consultant::create(['name' => 'Joseph', 'email' => 'joseph@cometax.click', 'password' => 'x', 'role' => 'super_admin']);
+    }
+
+    // ----------------------------------------------------------------- apoyo
+
+    private function pdfDePrueba(int $hojas = 2): string
+    {
+        $pdf = new \TCPDF('P', 'pt', 'LETTER');
+        $pdf->setPrintHeader(false);
+        $pdf->setPrintFooter(false);
+        for ($i = 1; $i <= $hojas; $i++) {
+            $pdf->AddPage();
+            $pdf->Text(50, 50, "Contrato de prueba, hoja {$i}");
+        }
+
+        return $pdf->Output('', 'S');
+    }
+
+    private function firmaPng(): string
+    {
+        $im = imagecreatetruecolor(900, 300);
+        imagesavealpha($im, true);
+        imagefill($im, 0, 0, imagecolorallocatealpha($im, 0, 0, 0, 127));
+        $tinta = imagecolorallocate($im, 20, 40, 140);
+        imagesetthickness($im, 6);
+        for ($x = 40; $x < 860; $x += 5) {
+            imageline($im, $x, (int) (150 + sin($x / 30) * 80), $x + 5, (int) (150 + sin(($x + 5) / 30) * 80), $tinta);
+        }
+        ob_start();
+        imagepng($im);
+
+        return 'data:image/png;base64,'.base64_encode(ob_get_clean());
+    }
+
+    private function clienteConAdmin(): array
+    {
+        $client = Client::create(['name' => 'Acme', 'slug' => 'acme', 'contact_email' => 'legal@acme.mx']);
+        $user = $client->users()->create(['name' => 'Ana Pérez', 'email' => 'ana@acme.mx', 'password' => 'x', 'role' => 'admin', 'email_verified_at' => now()]);
+
+        return [$client, $user];
+    }
+
+    private function subirPlantilla(bool $conMapa = false): void
+    {
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.template'), [
+            'name' => 'Contrato', 'version' => '1.0', 'layout' => $conMapa ? 'contrato-v1.0' : '',
+            'file' => UploadedFile::fake()->createWithContent('contrato.pdf', $this->pdfDePrueba($conMapa ? 11 : 2)),
+        ])->assertSessionHasNoErrors();
+    }
+
+    private function datosCliente(): array
+    {
+        return [
+            'cli_tipo' => 'moral', 'cli_nombre' => 'Acme, S.A. de C.V.', 'cli_rfc' => 'ACM010101AB1',
+            'cli_domicilio' => 'Reforma 1, CDMX', 'cli_firmante' => 'Ana Pérez', 'cli_cargo' => 'Directora',
+            'cli_id' => 'INE 123', 'cli_correo' => 'legal@acme.mx', 'contrata' => 'plan', 'plan' => 'growth',
+            'modalidad' => 'congelado', 'pago' => 'prepago', 'plan_inicio' => '2027-01-01', 'plan_dia_pago' => 1,
+            'factura' => 'no', 'portafolio' => 'no', 'priv_nombre' => 'Luis', 'priv_correo' => 'datos@acme.mx', 'sensibles' => 'no',
+        ];
+    }
+
+    /** Lleva un contrato hasta «firmado» y lo devuelve. */
+    private function contratoFirmado(Client $client, User $user, bool $conMapa = false): Contract
+    {
+        $this->subirPlantilla($conMapa);
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
+            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
+        ])->assertSessionHasNoErrors();
+        $c = Contract::firstOrFail();
+
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente())->assertSessionHasNoErrors();
+        $this->actingAs($user, 'web')->postJson(route('client.contracts.code', $c))->assertOk();
+        $codigo = $this->codigoEnviado();
+
+        $this->actingAs($user, 'web')->post(route('client.contracts.sign', $c), [
+            'metodo' => 'trazo', 'firma_png' => $this->firmaPng(),
+            'identificacion' => [UploadedFile::fake()->image('ine.jpg')],
+            'acepto_leer' => 1, 'acepto_firma' => 1, 'codigo' => $codigo,
+        ])->assertSessionHasNoErrors();
+
+        return $c->fresh();
+    }
+
+    private function codigoEnviado(): string
+    {
+        $mail = Mail::sent(CorreoCometax::class, fn ($m) => str_contains($m->asunto, 'código'))->last();
+        preg_match('/(\d{6})/', $mail->asunto, $m);
+
+        return $m[1];
+    }
+
+    // ---------------------------------------------------------------- pruebas
+
+    public function test_la_solicitud_de_cuenta_se_aprueba_y_el_cliente_crea_su_contrasena(): void
+    {
+        $this->post(route('account-request.store'), [
+            'name' => 'Ana', 'company' => 'Acme', 'email' => 'ana@acme.mx', 'interest' => 'Un proyecto o servicio extra',
+            'message' => 'Necesitamos un sistema de cotizaciones.', 'privacy' => 1,
+        ])->assertRedirect(route('account-request.create'));
+
+        $lead = Lead::firstOrFail();
+        $this->assertSame('nuevo', $lead->status);
+        $this->assertNotNull($lead->privacy_accepted_at);
+
+        $this->actingAs($this->staff, 'consultant')
+            ->post(route('admin.requests.approve', $lead), ['client_name' => 'Acme SA'])->assertRedirect();
+
+        $user = User::where('email', 'ana@acme.mx')->firstOrFail();
+        $this->assertSame('admin', $user->role);
+        $this->assertNull($user->email_verified_at);
+
+        $url = app(Correos::class)->enlaceContrasena($user, 60);
+        $this->post($url, ['password' => 'secreta123', 'password_confirmation' => 'secreta123'])->assertRedirect(route('dashboard'));
+        $this->assertNotNull($user->fresh()->email_verified_at);
+
+        // El enlace es de un solo uso.
+        auth()->logout();
+        $this->get($url)->assertRedirect(route('login'));
+    }
+
+    public function test_el_registro_abierto_ya_no_crea_cuentas(): void
+    {
+        $this->get(route('register'))->assertOk()->assertSee('Solicita tu cuenta');
+        $this->post('/registro', ['name' => 'X', 'email' => 'x@x.mx', 'password' => 'secreta123', 'password_confirmation' => 'secreta123'])
+            ->assertStatus(405);
+        $this->assertSame(0, User::count());
+    }
+
+    public function test_contrato_de_punta_a_punta_con_evidencias_y_verificacion(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $c = $this->contratoFirmado($client, $user);
+
+        $this->assertSame('firmado', $c->status);
+        $this->assertSame('trazo', $c->signature_method);
+        $this->assertNotNull($c->otp_verified_at);
+        $this->assertSame(64, strlen($c->signed_sha256));
+        $this->assertCount(1, $c->identity_files);
+        $this->assertSame(43000, (int) $c->dato('plan_mensualidad'));
+        $this->assertSame('2027-06-30', $c->dato('plan_hasta'));
+        $this->assertStringContainsString('1803 y 1834 bis', $c->dato('_consentimiento'));
+        $this->assertSame(hash('sha256', Storage::disk('local')->get($c->signed_path)), $c->signed_sha256);
+        Mail::assertSent(CorreoCometax::class, fn ($m) => str_starts_with($m->asunto, 'Firmaste '.$c->folio));
+
+        // El PDF firmado va sellado con el certificado de CometaX.
+        $this->assertStringContainsString('/ByteRange', Storage::disk('local')->get($c->signed_path));
+
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.accept', $c), ['confirmo' => 1])->assertSessionHasNoErrors();
+        $c->refresh();
+        $this->assertSame('vigente', $c->status);
+        $this->assertNotNull($c->final_sha256);
+        Mail::assertSent(CorreoCometax::class, fn ($m) => str_contains($m->asunto, 'aceptado'));
+
+        $this->assertTrue(app(Bitacora::class)->verificar($c)['ok']);
+
+        // Verificación pública por archivo: el original coincide, uno alterado no.
+        $final = Storage::disk('local')->get($c->final_path);
+        $this->post(route('verify.check'), ['archivo' => UploadedFile::fake()->createWithContent('a.pdf', $final)])
+            ->assertOk()->assertSee('Documento auténtico y sin cambios')->assertSee($c->folio);
+        $this->post(route('verify.check'), ['archivo' => UploadedFile::fake()->createWithContent('b.pdf', $final.' ')])
+            ->assertOk()->assertSee('no coincide');
+
+        // Por código de hoja.
+        $codigo = $c->dato('_codigos_final')[2];
+        $this->get(route('verify.show', ['folio' => $c->folio, 'codigo' => $codigo]))->assertSee('auténtica');
+        $this->get(route('verify.show', ['folio' => $c->folio, 'codigo' => 'AAAAA-BBBBB']))->assertSee('no corresponde');
+
+        // El cliente descarga su ejemplar final; otro cliente no.
+        $this->actingAs($user, 'web')->get(route('client.contracts.download', [$c, 'final']))->assertOk();
+        $otro = Client::create(['name' => 'Otro', 'slug' => 'otro'])->users()->create(['name' => 'O', 'email' => 'o@o.mx', 'password' => 'x', 'role' => 'admin', 'email_verified_at' => now()]);
+        $this->actingAs($otro, 'web')->get(route('client.contracts.download', [$c, 'final']))->assertForbidden();
+    }
+
+    public function test_con_el_mapa_de_campos_del_contrato_v1_firma_y_se_acepta(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $c = $this->contratoFirmado($client, $user, conMapa: true);
+        $this->assertSame('firmado', $c->status);
+        $this->assertCount(13, $c->dato('_codigos_firmado')); // 11 hojas + 2 de constancia
+
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.accept', $c), ['confirmo' => 1])->assertSessionHasNoErrors();
+        $this->assertSame('vigente', $c->fresh()->status);
+    }
+
+    public function test_el_codigo_equivocado_no_firma_y_queda_en_bitacora(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $this->subirPlantilla();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
+            'data' => ['cobra' => 'jose', 'metodo' => 'efectivo', 'anexo_f' => 'no'],
+        ]);
+        $c = Contract::firstOrFail();
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente());
+        $this->actingAs($user, 'web')->postJson(route('client.contracts.code', $c))->assertOk();
+
+        $this->actingAs($user, 'web')->post(route('client.contracts.sign', $c), [
+            'metodo' => 'trazo', 'firma_png' => $this->firmaPng(), 'identificacion' => [UploadedFile::fake()->image('ine.jpg')],
+            'acepto_leer' => 1, 'acepto_firma' => 1, 'codigo' => '000000',
+        ])->assertSessionHasErrors('codigo');
+
+        $this->assertSame('enviado', $c->fresh()->status);
+        $this->assertTrue(ContractEvent::where('event', 'codigo_incorrecto')->exists());
+    }
+
+    public function test_el_equipo_viendo_como_cliente_no_puede_firmar(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $this->subirPlantilla();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
+            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
+        ]);
+        $c = Contract::firstOrFail();
+
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.clients.impersonate', $client))->assertRedirect(route('dashboard'));
+        $this->assertDatabaseHas('staff_access_logs', ['client_id' => $client->id, 'consultant_id' => $this->staff->id]);
+
+        $this->get(route('client.contracts.show', $c))->assertOk()->assertSee('solo lo puede hacer el cliente');
+        $this->postJson(route('client.contracts.code', $c))->assertForbidden();
+        $this->put(route('client.contracts.data', $c), $this->datosCliente())->assertSessionHasErrors('vista');
+        $this->assertNull($c->fresh()->dato('cli_rfc'));
+    }
+
+    public function test_una_bitacora_editada_en_la_base_se_detecta(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $c = $this->contratoFirmado($client, $user);
+        $this->assertTrue(app(Bitacora::class)->verificar($c)['ok']);
+
+        $evento = $c->events()->where('event', 'firmado_por_cliente')->first();
+        ContractEvent::whereKey($evento->id)->update(['ip' => '10.0.0.1']);
+
+        $r = app(Bitacora::class)->verificar($c->fresh());
+        $this->assertFalse($r['ok']);
+        $this->assertSame($evento->id, $r['roto_en']);
+    }
+
+    public function test_peticion_de_proyecto_termina_en_ficha_firmada(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $this->actingAs($user, 'web')->post(route('client.requests.store'), [
+            'kind' => 'modulo', 'title' => 'Cotizaciones', 'objective' => 'Que ventas cotice solo.', 'priority' => 'alta',
+        ])->assertRedirect(route('client.requests.index'));
+        $r = ProjectRequest::firstOrFail();
+        Mail::assertSent(CorreoCometax::class, fn ($m) => str_contains($m->asunto, 'Petición de'));
+
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'ficha_proyecto', 'project_request_id' => $r->id, 'enviar' => 1,
+            'data' => ['proyecto' => 'Cotizaciones', 'objetivo' => 'Cotizar solo', 'entregables' => '3 pantallas', 'fuera_alcance' => 'App móvil', 'criterios' => 'Genera PDF', 'tamano' => 'chico'],
+        ])->assertSessionHasNoErrors();
+        $ficha = Contract::where('kind', 'ficha_proyecto')->firstOrFail();
+        $this->assertSame('cotizada', $r->fresh()->status);
+        $this->assertNotNull($ficha->dato('_firma_box'));
+
+        $this->actingAs($user, 'web')->get(route('client.contracts.show', $ficha))->assertOk()->assertSee('Revisa');
+        $this->actingAs($user, 'web')->postJson(route('client.contracts.code', $ficha))->assertOk();
+        $this->actingAs($user, 'web')->post(route('client.contracts.sign', $ficha), [
+            'metodo' => 'trazo', 'firma_png' => $this->firmaPng(), 'acepto_leer' => 1, 'acepto_firma' => 1, 'codigo' => $this->codigoEnviado(),
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('firmado', $ficha->fresh()->status);
+
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.accept', $ficha), ['confirmo' => 1]);
+        $this->assertSame('aceptada', $r->fresh()->status);
+    }
+
+    public function test_firma_subiendo_pdf(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $this->subirPlantilla();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
+            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
+        ]);
+        $c = Contract::firstOrFail();
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente());
+
+        $this->actingAs($user, 'web')->get(route('client.contracts.preview', [$c, 'modo' => 'firmar']))->assertOk()->assertHeader('content-type', 'application/pdf');
+
+        $this->actingAs($user, 'web')->postJson(route('client.contracts.code', $c));
+        $this->actingAs($user, 'web')->post(route('client.contracts.sign', $c), [
+            'metodo' => 'pdf', 'pdf_firmado' => UploadedFile::fake()->createWithContent('firmado.pdf', $this->pdfDePrueba(3)),
+            'identificacion' => [UploadedFile::fake()->image('ine.jpg')],
+            'acepto_leer' => 1, 'acepto_firma' => 1, 'codigo' => $this->codigoEnviado(),
+        ])->assertSessionHasNoErrors();
+
+        $c->refresh();
+        $this->assertSame('pdf', $c->signature_method);
+        $this->assertNotNull($c->uploaded_pdf_sha256);
+        $this->assertNotNull($c->signed_path);
+    }
+
+    public function test_mensajes_en_los_dos_sentidos(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.messages.store', $client), ['subject' => 'Hola', 'body' => 'Bienvenida'])->assertRedirect();
+        Mail::assertSent(CorreoCometax::class, fn ($m) => $m->hasTo('ana@acme.mx') && $m->asunto === 'Hola');
+
+        $this->actingAs($user, 'web')->get(route('client.messages'))->assertOk()->assertSee('Bienvenida');
+        $this->assertNotNull(ClientMessage::first()->fresh()->read_at);
+
+        $this->actingAs($user, 'web')->post(route('client.messages.store'), ['body' => 'Gracias'])->assertRedirect();
+        $this->assertSame('cliente', ClientMessage::latest('id')->first()->sender);
+
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.messages.broadcast'), ['clients' => ['todos'], 'subject' => 'Aviso', 'body' => 'Mantenimiento'])->assertRedirect();
+        $this->assertSame(3, ClientMessage::count());
+    }
+
+    public function test_terminos_nuevos_se_publican_y_se_aceptan(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.terms.store'), [
+            'version' => '1.1', 'title' => 'Términos', 'summary' => 'Cambia el horario', 'effective_at' => now()->addDays(14)->toDateString(),
+            'file' => UploadedFile::fake()->createWithContent('t.pdf', $this->pdfDePrueba(1)),
+        ])->assertSessionHasNoErrors();
+        $t = TermsVersion::firstOrFail();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.terms.publish', $t), ['avisar' => 1]);
+        Mail::assertSent(CorreoCometax::class, fn ($m) => str_contains($m->asunto, 'v1.1'));
+
+        $this->actingAs($user, 'web')->get(route('client.terms'))->assertOk()->assertSee('Cambia el horario');
+        $this->actingAs($user, 'web')->post(route('client.terms.accept', $t), ['acepto' => 1])->assertRedirect(route('client.terms'));
+        $this->assertDatabaseHas('terms_acceptances', ['terms_version_id' => $t->id, 'client_id' => $client->id, 'user_id' => $user->id]);
+    }
+
+    public function test_pantallas_principales_cargan(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        foreach (['dashboard', 'client.contracts', 'client.requests.index', 'client.requests.create', 'client.messages', 'client.terms', 'client.help'] as $r) {
+            $this->actingAs($user, 'web')->get(route($r))->assertOk();
+        }
+        foreach (['admin.contracts.index', 'admin.contracts.create', 'admin.requests.index', 'admin.project-requests.index', 'admin.messages.index', 'admin.terms.index'] as $r) {
+            $this->actingAs($this->staff, 'consultant')->get(route($r))->assertOk();
+        }
+        $this->get(route('verify.show'))->assertOk();
+        $this->get(route('password.client.request'))->assertOk();
+    }
+}
