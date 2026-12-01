@@ -10,8 +10,9 @@
     <ol class="mt-6 space-y-2 text-sm text-zinc-300">
       <li><span class="font-mono text-violet-300">1</span> Aprobamos tu cuenta y creas tu contraseña.</li>
       <li><span class="font-mono text-violet-300">2</span> Te enviamos tu contrato; llenas tus datos en el portal.</li>
-      <li><span class="font-mono text-violet-300">3</span> Firmas con el mouse o el trackpad, o subes el PDF firmado.</li>
-      <li><span class="font-mono text-violet-300">4</span> Lo aceptamos y te llega el ejemplar final por correo.</li>
+      <li><span class="font-mono text-violet-300">3</span> Lees los términos y firmas con el mouse o el trackpad (o subes el PDF firmado).</li>
+      <li><span class="font-mono text-violet-300">4</span> Nos mandas copia de tu INE por correo con el folio del contrato.</li>
+      <li><span class="font-mono text-violet-300">5</span> Lo aceptamos, te mandamos las INE de los prestadores y te llega el ejemplar final.</li>
     </ol>
     <a href="{{ route('login') }}" class="btn mt-6 w-full">Volver al inicio</a>
   @else

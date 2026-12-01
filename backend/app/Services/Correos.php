@@ -128,7 +128,9 @@ class Correos
             'Recibimos tu firma',
             [
                 "{$c->signer_name}, firmaste **{$c->title}** el ".$c->signed_at->timezone('America/Mexico_City')->format('d/m/Y \a \l\a\s H:i').' (hora de la Ciudad de México). Te adjuntamos el ejemplar firmado.',
-                'CometaX lo revisa y, al aceptarlo, te llega el **ejemplar final**. Mientras tanto no hace falta que hagas nada más.',
+                $c->kind === 'contrato'
+                    ? 'Solo falta que nos mandes **copia de tu INE** a '.config('cometax.buzon')." con el asunto «INE · {$c->folio}» y la leyenda «Copia exclusiva para el contrato CometaX núm. {$c->folio}», si aún no lo haces. Al recibirla lo aceptamos, te mandamos las INE de los prestadores y te llega el **ejemplar final**."
+                    : 'CometaX lo revisa y, al aceptarlo, te llega el **ejemplar final**. Mientras tanto no hace falta que hagas nada más.',
                 "**Huellas para verificar** (guárdalas: con ellas se comprueba que el documento no cambió):\n\n- Documento firmado: `{$c->signed_sha256}`\n- Último registro de la bitácora: `{$ultimoHash}`",
             ],
             ['Ver en el portal', route('client.contracts.show', $c)],

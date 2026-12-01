@@ -40,7 +40,19 @@
           <p class="mt-1 text-sm text-zinc-400">CometaX lo aceptó el {{ $contract->accepted_at?->timezone($tz)->format('d/m/Y \a \l\a\s H:i') }}. Te enviamos el ejemplar final por correo.</p>
         @elseif ($contract->status === 'firmado')
           <p class="mt-3 text-lg font-medium text-sky-200">Recibimos tu firma. Lo estamos revisando.</p>
-          <p class="mt-1 text-sm text-zinc-400">Al aceptarlo te llega por correo el ejemplar final. No tienes que hacer nada más.</p>
+          @if ($contract->isContract())
+            @php
+              $asuntoIne = 'INE · '.$contract->folio.' · '.$contract->dato('cli_nombre', $contract->client->name);
+              $cuerpoIne = "Adjunto copia de mi INE (por ambos lados) para el contrato {$contract->folio}.\n\nLeyenda escrita sobre la copia: «Copia exclusiva para el contrato CometaX núm. {$contract->folio} — fecha ".now($tz)->format('d/m/Y')."».\n\n".$contract->signer_name;
+            @endphp
+            <div class="mt-3 rounded-xl border border-amber-400/40 bg-amber-500/10 p-4 text-sm text-amber-100">
+              <p><b>Lo único que falta de tu lado:</b> si aún no lo haces, mándanos copia de tu INE por correo a {{ config('cometax.buzon') }} con el asunto «{{ $asuntoIne }}» y la leyenda «Copia exclusiva para el contrato CometaX núm. {{ $contract->folio }}».</p>
+              <a href="mailto:{{ config('cometax.buzon') }}?subject={{ rawurlencode($asuntoIne) }}&body={{ rawurlencode($cuerpoIne) }}" class="btn mt-3 h-9">Abrir el correo ya escrito</a>
+            </div>
+            <p class="mt-3 text-sm text-zinc-400">En cuanto la recibamos lo aceptamos, te mandamos copia de las INE de los prestadores y te llega el ejemplar final.</p>
+          @else
+            <p class="mt-1 text-sm text-zinc-400">Al aceptarlo te llega por correo el ejemplar final. No tienes que hacer nada más.</p>
+          @endif
         @else
           <p class="mt-3 text-lg font-medium text-zinc-300">Este documento está cancelado.</p>
         @endif
@@ -433,7 +445,7 @@
                 <ol class="mt-3 list-decimal space-y-1 pl-5 text-sm text-zinc-300">
                   <li>Toma foto o escanea tu INE por ambos lados.</li>
                   <li>Escríbele encima, sin tapar foto ni datos: <b>«Copia exclusiva para el contrato CometaX núm. {{ $contract->folio }} — fecha {{ now($tz)->format('d/m/Y') }}»</b>.</li>
-                  <li>Envíala a <b>{{ config('cometax.buzon') }}</b> con el asunto <b>{{ $asuntoIne }}</b>.</li>
+                  <li>Envíala a <b>{{ config('cometax.buzon') }}</b> con el asunto «<b>{{ $asuntoIne }}</b>»</li>
                 </ol>
                 <a href="mailto:{{ config('cometax.buzon') }}?subject={{ rawurlencode($asuntoIne) }}&body={{ rawurlencode($cuerpoIne) }}" class="btn mt-4">Abrir el correo ya escrito</a>
                 <p class="hint mt-3">Puedes firmar ahora y mandarla en seguida: aceptamos el contrato cuando la recibimos. Al aceptarlo te enviamos copia de las INE de los dos prestadores.</p>

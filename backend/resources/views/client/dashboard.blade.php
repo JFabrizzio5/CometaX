@@ -20,7 +20,7 @@
         $pasos[] = ['tono' => 'sky', 'titulo' => "Tienes {$sinLeer} mensaje(s) de CometaX", 'texto' => 'Léelos y responde desde la bandeja.', 'url' => route('client.messages'), 'cta' => 'Leer'];
     }
     if ($enRevision) {
-        $pasos[] = ['tono' => 'zinc', 'titulo' => 'Estamos revisando lo que firmaste', 'texto' => 'Al aceptarlo te llega el ejemplar final por correo. No tienes que hacer nada.', 'url' => route('client.contracts'), 'cta' => 'Ver'];
+        $pasos[] = ['tono' => 'zinc', 'titulo' => 'Estamos revisando lo que firmaste', 'texto' => 'Si es tu contrato y aún no nos mandas tu INE por correo, hazlo para que podamos aceptarlo. Después te llega el ejemplar final.', 'url' => route('client.contracts'), 'cta' => 'Ver'];
     }
     if (! $vigente && ! $porFirmar->count() && ! $enRevision) {
         $pasos[] = ['tono' => 'zinc', 'titulo' => 'Tu contrato está en preparación', 'texto' => 'Te avisamos por correo en cuanto esté listo para firmar.', 'url' => route('client.help'), 'cta' => 'Cómo funciona'];
