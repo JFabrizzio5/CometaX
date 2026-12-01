@@ -94,6 +94,7 @@ class ContratacionEnLineaTest extends TestCase
             'cli_id_tipo' => 'ine', 'cli_id_numero' => 'abcdef01020304h500', 'cli_correo' => 'legal@acme.mx', 'contrata' => 'plan', 'plan' => 'growth',
             'modalidad' => 'congelado', 'pago' => 'prepago', 'plan_inicio' => '2027-01-01', 'plan_dia_pago' => 1,
             'factura' => 'no', 'portafolio' => 'no', 'priv_nombre' => 'Luis', 'priv_correo' => 'datos@acme.mx', 'sensibles' => 'no',
+            'd1_nombre' => 'Luis', 'd1_correo' => 'luis@acme.mx', 'd1_autoriza' => 't', 'i1_proyecto' => 'Portal', 'i1_objetivo' => 'Que vean sus pedidos',
         ];
     }
 
@@ -451,6 +452,31 @@ class ContratacionEnLineaTest extends TestCase
         $this->assertSame('si', $c->dato('anexo_f'));
         $this->assertStringContainsString('artículo 8 de la Ley Monetaria', $c->dato('condiciones_particulares'));
         $this->assertContains('moneda', $c->dato('_bloqueados'));
+    }
+
+    public function test_contactos_y_proyectos_obligatorios_salvo_que_omita(): void
+    {
+        [$client, $user] = $this->clienteConAdmin();
+        $this->subirPlantilla();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
+            'data' => ['cobra' => 'joseph', 'metodo' => 'efectivo', 'anexo_f' => 'no'],
+        ]);
+        $c = Contract::firstOrFail();
+        $sin = collect($this->datosCliente())->except(['d1_nombre', 'd1_correo', 'd1_autoriza', 'i1_proyecto', 'i1_objetivo'])->all();
+
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $sin)
+            ->assertSessionHasErrors(['d1_nombre', 'd1_correo', 'd1_autoriza', 'i1_proyecto', 'i1_objetivo']);
+
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $sin + ['omitir_anexos' => 1, 'd2_nombre' => 'se descarta'])
+            ->assertSessionHasNoErrors();
+        $c->refresh();
+        $this->assertTrue($c->dato('_omitio_anexos'));
+        $this->assertNull($c->dato('d2_nombre'));
+
+        // Con datos completos, «T» se guarda en mayúscula.
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente())->assertSessionHasNoErrors();
+        $this->assertSame('T', $c->fresh()->dato('d1_autoriza'));
     }
 
     public function test_qr_del_contrato_completo_y_expediente(): void

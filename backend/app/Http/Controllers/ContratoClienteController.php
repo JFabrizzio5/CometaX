@@ -135,8 +135,19 @@ class ContratoClienteController extends Controller
             }
         }
 
+        // Anexos D e I (solo con plan): al menos un contacto autorizado y un proyecto, salvo que
+        // el cliente marque «Omitir por ahora» (salen cancelados y se mandan después por correo).
+        $pideAnexos = $plan && ! $request->boolean('omitir_anexos');
+        $reglas['omitir_anexos'] = ['nullable', 'boolean'];
+        foreach (['d1_nombre', 'd1_correo', 'd1_autoriza', 'i1_proyecto', 'i1_objetivo'] as $k) {
+            array_unshift($reglas[$k], Rule::requiredIf($pideAnexos));
+        }
+        $reglas['d1_correo'][] = 'email';
+        $reglas['d1_autoriza'][] = 'regex:/^[CPADT](\s*[,\/ ]?\s*[CPADT])*$/i';
+
         $datos = $request->validate($reglas, [
             'cli_rfc.regex' => 'El RFC no tiene un formato válido (12 caracteres para empresa, 13 para persona física).',
+            'd1_autoriza.regex' => 'Usa letras: C cambios, P pagos, A accesos, D datos, T todo (por ejemplo «T» o «C,P»).',
             'cli_id_numero.regex' => $request->input('cli_id_tipo') === 'pasaporte'
                 ? 'El número de pasaporte no tiene un formato válido.'
                 : 'La clave de elector tiene 18 caracteres: 6 letras, 8 números, H o M y 3 números (viene en el frente de tu INE).',
@@ -150,6 +161,19 @@ class ContratoClienteController extends Controller
             unset($datos[$k]);
         }
         $datos['cli_rfc'] = mb_strtoupper($datos['cli_rfc']);
+        $datos['_omitio_anexos'] = $plan && $request->boolean('omitir_anexos');
+        unset($datos['omitir_anexos']);
+        if ($datos['_omitio_anexos']) {
+            // Lo que hubiera en los renglones se descarta: en el contrato salen cancelados.
+            foreach (array_keys($datos) as $k) {
+                if (preg_match('/^[dei]\d_/', $k)) {
+                    $datos[$k] = null;
+                }
+            }
+        }
+        if (! empty($datos['d1_autoriza'])) {
+            $datos['d1_autoriza'] = mb_strtoupper($datos['d1_autoriza']);
+        }
         // En el contrato la identificación va como «tipo y número».
         $datos['cli_id_numero'] = mb_strtoupper(preg_replace('/\s+/', '', $datos['cli_id_numero']));
         $datos['cli_id'] = $datos['cli_id_tipo'] === 'ine'
@@ -410,6 +434,8 @@ class ContratoClienteController extends Controller
             'fac_uso' => 'uso de CFDI', 'fac_correo' => 'correo para facturas', 'portafolio' => 'permiso de portafolio',
             'priv_nombre' => 'responsable de datos personales', 'priv_correo' => 'correo del responsable de datos',
             'sensibles' => 'si tus sistemas tratan datos sensibles',
+            'd1_nombre' => 'nombre del contacto autorizado', 'd1_correo' => 'correo del contacto autorizado', 'd1_autoriza' => 'qué autoriza el contacto',
+            'i1_proyecto' => 'nombre del primer proyecto', 'i1_objetivo' => 'qué debe lograr el primer proyecto',
         ];
     }
 }

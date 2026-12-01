@@ -265,22 +265,25 @@
           </div>
         </section>
 
-        <details class="card group">
-          <summary class="cursor-pointer list-none">
-            <span class="text-lg font-semibold">Contactos, sistemas y proyectos</span>
-            <span class="ml-2 chip border-white/15 text-zinc-400">opcional</span>
-            <p class="hint">Si contratas un plan: quién más puede pedir cosas, qué sistemas cubre el plan y qué proyectos quieres primero. Si no lo tienes a la mano, puedes mandarlo después por correo.</p>
-          </summary>
-          <div class="mt-6 space-y-6 overflow-x-auto">
+        <section class="card" data-si="contrata=plan,ambos">
+          <div>
+            <h2 class="text-lg font-semibold">Contactos, sistemas y proyectos</h2>
+            <p class="hint">Quién más puede pedir cosas a CometaX, qué sistemas cubre el plan y qué proyectos quieres primero. Llena <b class="text-zinc-300">al menos un contacto y un proyecto</b> (los marcados con *).</p>
+          </div>
+          <label class="mt-4 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-sm text-zinc-300">
+            <input type="checkbox" name="omitir_anexos" value="1" class="mt-1 accent-violet-500" data-omitir @checked(old('omitir_anexos', $contract->dato('_omitio_anexos')))>
+            <span>Omitir por ahora: no aplica o lo mandaré después por correo a {{ config('cometax.buzon') }}. <span class="text-zinc-500">En el contrato estos renglones salen cancelados; cualquier contacto o proyecto se agrega después por correo.</span></span>
+          </label>
+          <div class="mt-6 space-y-6 overflow-x-auto" data-anexos>
             <div>
               <p class="lbl">Contactos autorizados (Anexo D) · Autoriza: C cambios, P pagos, A accesos, D datos, T todo</p>
               @foreach (range(1, 5) as $i)
                 <div class="mt-2 grid min-w-[640px] grid-cols-12 gap-2">
-                  <input name="d{{ $i }}_nombre" value="{{ $d("d{$i}_nombre") }}" placeholder="Nombre" class="inp !mt-0 col-span-3">
+                  <input name="d{{ $i }}_nombre" value="{{ $d("d{$i}_nombre") }}" placeholder="Nombre{{ $i === 1 ? ' *' : '' }}" class="inp !mt-0 col-span-3" @if ($i === 1) data-obligatorio @endif>
                   <input name="d{{ $i }}_puesto" value="{{ $d("d{$i}_puesto") }}" placeholder="Puesto" class="inp !mt-0 col-span-2">
-                  <input name="d{{ $i }}_correo" value="{{ $d("d{$i}_correo") }}" placeholder="Correo" class="inp !mt-0 col-span-3">
+                  <input name="d{{ $i }}_correo" value="{{ $d("d{$i}_correo") }}" placeholder="Correo{{ $i === 1 ? ' *' : '' }}" class="inp !mt-0 col-span-3" @if ($i === 1) data-obligatorio @endif>
                   <input name="d{{ $i }}_whatsapp" value="{{ $d("d{$i}_whatsapp") }}" placeholder="WhatsApp" class="inp !mt-0 col-span-2">
-                  <input name="d{{ $i }}_autoriza" value="{{ $d("d{$i}_autoriza") }}" placeholder="C/P/A/D/T" class="inp !mt-0 col-span-2">
+                  <input name="d{{ $i }}_autoriza" value="{{ $d("d{$i}_autoriza") }}" placeholder="C/P/A/D/T{{ $i === 1 ? ' *' : '' }}" class="inp !mt-0 col-span-2 uppercase" @if ($i === 1) data-obligatorio @endif>
                 </div>
               @endforeach
             </div>
@@ -301,15 +304,15 @@
               <p class="lbl">Proyectos vigentes, en orden de prioridad (Anexo I)</p>
               @foreach (range(1, 5) as $i)
                 <div class="mt-2 grid min-w-[640px] grid-cols-12 gap-2">
-                  <input name="i{{ $i }}_proyecto" value="{{ $d("i{$i}_proyecto") }}" placeholder="Proyecto" class="inp !mt-0 col-span-3">
-                  <input name="i{{ $i }}_objetivo" value="{{ $d("i{$i}_objetivo") }}" placeholder="Qué debe lograr" class="inp !mt-0 col-span-5">
+                  <input name="i{{ $i }}_proyecto" value="{{ $d("i{$i}_proyecto") }}" placeholder="Proyecto{{ $i === 1 ? ' *' : '' }}" class="inp !mt-0 col-span-3" @if ($i === 1) data-obligatorio @endif>
+                  <input name="i{{ $i }}_objetivo" value="{{ $d("i{$i}_objetivo") }}" placeholder="Qué debe lograr{{ $i === 1 ? ' *' : '' }}" class="inp !mt-0 col-span-5" @if ($i === 1) data-obligatorio @endif>
                   <input name="i{{ $i }}_prioridad" value="{{ $d("i{$i}_prioridad") }}" placeholder="Prioridad" class="inp !mt-0 col-span-2">
                   <input name="i{{ $i }}_estado" value="{{ $d("i{$i}_estado") }}" placeholder="Nuevo / detenido" class="inp !mt-0 col-span-2">
                 </div>
               @endforeach
             </div>
           </div>
-        </details>
+        </section>
 
         <section class="card space-y-5">
           <h2 class="text-lg font-semibold">Últimos dos</h2>
@@ -507,6 +510,21 @@
       const marcado = document.querySelector(`input[name="${campo}"]:checked`) || document.querySelector(`input[type=hidden][name="${campo}"]`);
       b.classList.toggle('hidden', !marcado || !vals.split(',').includes(marcado.value));
     });
+  }
+  document.addEventListener('change', pintar);
+  pintar();
+})();
+
+// Contactos y proyectos: obligatorios salvo que marque «Omitir por ahora» o no contrate plan.
+(function () {
+  const omitir = document.querySelector('[data-omitir]'), cuerpo = document.querySelector('[data-anexos]');
+  if (!omitir || !cuerpo) return;
+  function pintar() {
+    const seccion = omitir.closest('[data-si]');
+    const activo = !omitir.checked && !(seccion && seccion.classList.contains('hidden'));
+    cuerpo.classList.toggle('opacity-40', omitir.checked);
+    cuerpo.querySelectorAll('input').forEach(i => { i.disabled = omitir.checked; });
+    cuerpo.querySelectorAll('[data-obligatorio]').forEach(i => { i.required = activo; });
   }
   document.addEventListener('change', pintar);
   pintar();
