@@ -152,6 +152,7 @@ class GeneradorPdf
         // Anexo G: los términos vigentes van dentro del documento y se rubrican al margen
         // como el resto de las hojas (la vista previa no los lleva: se leen en su propio paso).
         if ($modo !== 'vista_previa') {
+            $this->anexarCatalogos($pdf, $c);
             $this->anexarTerminos($pdf, $c);
         }
 
@@ -179,6 +180,41 @@ class GeneradorPdf
         return ['pdf' => $pdf->Output('', 'S'), 'paginas' => $paginas, 'codigos' => $codigos];
     }
 
+    /** Rótulo del anexo arriba de la hoja, sobre fondo blanco para que se lea en cualquier diseño. */
+    private function rotuloAnexo(Fpdi $pdf, string $texto): void
+    {
+        $pdf->SetFont(self::FUENTE, 'B', 6.5);
+        $pdf->SetFillColor(255, 255, 255);
+        $pdf->Rect(36, 4, $pdf->GetStringWidth($texto) + 8, 11, 'F');
+        $pdf->SetTextColor(124, 58, 237);
+        $pdf->Text(40, 12, $texto);
+        $pdf->SetTextColor(0, 0, 0);
+    }
+
+    /** Anexo A: copias congeladas de los catálogos, con su rótulo en cada hoja. */
+    private function anexarCatalogos(Fpdi $pdf, Contract $c): void
+    {
+        foreach ((array) $c->dato('_anexos', []) as $a) {
+            if (! Storage::disk('local')->exists($a['path'])) {
+                continue;
+            }
+            try {
+                $n = $pdf->setSourceFile(StreamReader::createByString(Storage::disk('local')->get($a['path'])));
+            } catch (\Throwable $e) {
+                report($e);
+
+                continue;
+            }
+            for ($i = 1; $i <= $n; $i++) {
+                $tpl = $pdf->importPage($i);
+                $size = $pdf->getTemplateSize($tpl);
+                $pdf->AddPage($size['orientation'], [$size['width'], $size['height']]);
+                $pdf->useTemplate($tpl);
+                $this->rotuloAnexo($pdf, 'ANEXO '.$a['letra'].' del '.mb_strtolower($c->kindLabel()).' '.$c->folio.' · '.$a['nombre'].' · hoja '.$i.' de '.$n);
+            }
+        }
+    }
+
     /** Términos y condiciones del documento, página por página, con su rótulo de anexo. */
     private function anexarTerminos(Fpdi $pdf, Contract $c): void
     {
@@ -200,10 +236,7 @@ class GeneradorPdf
             $size = $pdf->getTemplateSize($tpl);
             $pdf->AddPage($size['orientation'], [$size['width'], $size['height']]);
             $pdf->useTemplate($tpl);
-            $pdf->SetFont(self::FUENTE, 'B', 6.5);
-            $pdf->SetTextColor(124, 58, 237);
-            $pdf->Text(40, 12, 'ANEXO G del '.mb_strtolower($c->kindLabel()).' '.$c->folio.' · Términos y condiciones v'.$t->version.' · hoja '.$i.' de '.$n);
-            $pdf->SetTextColor(0, 0, 0);
+            $this->rotuloAnexo($pdf, 'ANEXO G del '.mb_strtolower($c->kindLabel()).' '.$c->folio.' · Términos y condiciones v'.$t->version.' · hoja '.$i.' de '.$n);
         }
     }
 
@@ -457,6 +490,7 @@ class GeneradorPdf
             .$fila('Hojas del documento enviado', (string) $c->source_pages)
             .$fila('Huella del documento enviado', $mono('SHA-256 '.$c->source_sha256))
             .($terms ? $fila('Términos y condiciones', 'Versión '.e($terms->version).' · incluidos como Anexo G de este documento<br>'.$mono('SHA-256 '.$terms->sha256)) : '')
+            .collect((array) $c->dato('_anexos', []))->map(fn ($a) => $fila('Anexo '.$a['letra'].' · '.$a['nombre'], 'Incluido en este documento<br>'.$mono('SHA-256 '.$a['sha256'])))->implode('')
             .$fila('Enviado al cliente', $f($c->sent_at))
             .'</table>'
 

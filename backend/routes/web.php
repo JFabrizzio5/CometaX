@@ -183,6 +183,7 @@ Route::middleware('staff')->prefix('admin')->name('admin.')->group(function () {
     // Contratos, fichas y órdenes de servicio firmables.
     Route::get('/contratos', [ContratoAdminController::class, 'index'])->name('contracts.index');
     Route::post('/contratos/plantilla', [ContratoAdminController::class, 'uploadTemplate'])->name('contracts.template');
+    Route::post('/contratos/catalogos', [ContratoAdminController::class, 'uploadCatalog'])->name('contracts.catalog');
     Route::post('/contratos/ine-prestadores', [ContratoAdminController::class, 'uploadProviderId'])->name('contracts.provider-id');
     Route::get('/contratos/ine-prestadores/{prestador}', [ContratoAdminController::class, 'providerIdPreview'])->name('contracts.provider-id.show');
     Route::get('/contratos/nuevo', [ContratoAdminController::class, 'create'])->name('contracts.create');

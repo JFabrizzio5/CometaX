@@ -110,12 +110,27 @@ class Correos
         ));
     }
 
+    /** Términos vigentes del documento como archivo aparte (antes de aceptar siempre van). */
+    private function adjuntoTerminos(Contract $c): array
+    {
+        $t = $c->termsVersion;
+
+        return $t && Storage::disk('local')->exists($t->file_path)
+            ? [[Storage::disk('local')->get($t->file_path), "CometaX-Terminos-y-condiciones-v{$t->version}.pdf"]]
+            : [];
+    }
+
     /** Lo que se envía para revisar: el documento tal como se mandó y los términos vigentes. */
     private function adjuntosParaFirmar(Contract $c): array
     {
         $a = [];
         if ($c->source_path && Storage::disk('local')->exists($c->source_path)) {
             $a[] = [Storage::disk('local')->get($c->source_path), "{$c->folio}-para-revisar.pdf"];
+        }
+        foreach ((array) $c->dato('_anexos', []) as $an) {
+            if (Storage::disk('local')->exists($an['path'])) {
+                $a[] = [Storage::disk('local')->get($an['path']), 'CometaX-Anexo-'.$an['letra'].'-'.str($an['nombre'])->slug().'.pdf'];
+            }
         }
         $t = $c->termsVersion;
         if ($t && Storage::disk('local')->exists($t->file_path)) {
@@ -151,7 +166,7 @@ class Correos
                 "**Huellas para verificar** (guárdalas: con ellas se comprueba que el documento no cambió):\n\n- Documento firmado: `{$c->signed_sha256}`\n- Último registro de la bitácora: `{$ultimoHash}`",
             ],
             ['Ver en el portal', route('client.contracts.show', $c)],
-            array_merge([[$pdf, "{$c->folio}-firmado.pdf"]], array_slice($this->adjuntosParaFirmar($c), 1)),
+            array_merge([[$pdf, "{$c->folio}-firmado.pdf"]], $this->adjuntoTerminos($c)),
         ));
     }
 

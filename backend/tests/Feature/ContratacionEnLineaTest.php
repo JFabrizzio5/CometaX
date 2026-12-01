@@ -317,6 +317,38 @@ class ContratacionEnLineaTest extends TestCase
         Mail::assertSent(CorreoCometax::class, fn ($m) => str_contains($m->asunto, 'aceptado') && count($m->attachments()) === 2);
     }
 
+    public function test_anexo_a_catalogos_congelados_al_enviar(): void
+    {
+        foreach (config('cometax.anexos_catalogo') as $a) {
+            Storage::disk('local')->put($a['ruta'], $this->pdfDePrueba(2));
+        }
+        [$client, $user] = $this->clienteConAdmin();
+        $this->subirPlantilla();
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'contrato', 'enviar' => 1,
+            'data' => ['cobra' => 'joseph', 'metodo' => 'transferencia', 'anexo_f' => 'no'],
+        ]);
+        $c = Contract::firstOrFail();
+        $anexos = $c->dato('_anexos');
+        $this->assertCount(2, $anexos);
+        // Correo de envío: documento + los dos catálogos (sin términos publicados en esta prueba).
+        Mail::assertSent(CorreoCometax::class, fn ($m) => str_contains($m->asunto, 'listo para firmar') && count($m->attachments()) === 3);
+
+        // Un catálogo nuevo no cambia lo que ya se envió.
+        $antes = Storage::disk('local')->get($anexos[0]['path']);
+        Storage::disk('local')->put(config('cometax.anexos_catalogo.planes.ruta'), $this->pdfDePrueba(5));
+        $this->assertSame($antes, Storage::disk('local')->get($anexos[0]['path']));
+
+        $this->actingAs($user, 'web')->put(route('client.contracts.data', $c), $this->datosCliente());
+        $this->leerDocumento($user, $c);
+        $this->actingAs($user, 'web')->postJson(route('client.contracts.code', $c));
+        $this->actingAs($user, 'web')->post(route('client.contracts.sign', $c), [
+            'metodo' => 'trazo', 'firma_png' => $this->firmaPng(), 'acepto_leer' => 1, 'acepto_firma' => 1, 'codigo' => $this->codigoEnviado(),
+        ])->assertSessionHasNoErrors();
+        // 2 hojas del contrato + 2 + 2 de catálogos + constancia.
+        $this->assertGreaterThanOrEqual(7, count($c->fresh()->dato('_codigos_firmado')));
+    }
+
     public function test_aprobar_dos_veces_no_da_403(): void
     {
         $lead = Lead::create(['name' => 'Ana', 'email' => 'nueva@acme.mx', 'source' => 'solicitud_cuenta', 'status' => 'nuevo', 'interest' => 'x', 'message' => 'hola hola hola']);

@@ -39,6 +39,7 @@ class ContratoAdminController extends Controller
             'template' => ContractTemplate::current(),
             'porAceptar' => Contract::where('status', 'firmado')->count(),
             'sello' => $sello->disponible() ? $sello->huella() : null,
+            'catalogos' => collect(config('cometax.anexos_catalogo'))->map(fn ($a) => Storage::disk('local')->exists($a['ruta']) ? Storage::disk('local')->lastModified($a['ruta']) : null),
             'inePrestadores' => collect(config('cometax.ine_prestadores'))->map(fn ($r) => Storage::disk('local')->exists($r) ? Storage::disk('local')->lastModified($r) : null),
         ]);
     }
@@ -88,6 +89,26 @@ class ContratoAdminController extends Controller
         Storage::disk('local')->put(config('cometax.ine_prestadores')[$data['prestador']], $bin);
 
         return back()->with('status', 'Listo: el frente de la INE de '.config('cometax.prestadores')[$data['prestador']].' se adjuntará al aceptar cada contrato.');
+    }
+
+    /** Catálogo vigente del Anexo A (PDF). Los contratos ya enviados conservan su copia. */
+    public function uploadCatalog(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'anexo' => ['required', Rule::in(array_keys(config('cometax.anexos_catalogo')))],
+            'archivo' => ['required', 'file', 'mimes:pdf', 'max:20480'],
+        ], ['archivo.required' => 'Elige el PDF del catálogo.']);
+
+        $bin = $request->file('archivo')->get();
+        try {
+            (new Fpdi)->setSourceFile(StreamReader::createByString($bin));
+        } catch (\Throwable) {
+            return back()->withErrors(['archivo' => 'No se pudo leer el PDF para anexarlo. Expórtalo de nuevo como PDF.']);
+        }
+        $anexo = config('cometax.anexos_catalogo')[$data['anexo']];
+        Storage::disk('local')->put($anexo['ruta'], $bin);
+
+        return back()->with('status', "{$anexo['nombre']} actualizado. Los documentos que envíes desde ahora lo llevan como Anexo {$anexo['letra']}.");
     }
 
     public function providerIdPreview(string $prestador): Response

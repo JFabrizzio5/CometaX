@@ -92,6 +92,19 @@ class Contratacion
         $path = "contratos/{$c->folio}/enviado.pdf";
         Storage::disk('local')->put($path, $bin);
 
+        // Anexo A: copia congelada de los catálogos vigentes para este documento.
+        $anexos = [];
+        foreach (config('cometax.anexos_catalogo') as $clave => $a) {
+            if (! in_array($c->kind, $a['para'], true) || ! Storage::disk('local')->exists($a['ruta'])) {
+                continue;
+            }
+            $copia = "contratos/{$c->folio}/anexo-{$a['letra']}-{$clave}.pdf";
+            $contenido = Storage::disk('local')->get($a['ruta']);
+            Storage::disk('local')->put($copia, $contenido);
+            $anexos[] = ['clave' => $clave, 'letra' => $a['letra'], 'nombre' => $a['nombre'], 'path' => $copia, 'sha256' => hash('sha256', $contenido)];
+        }
+        $c->data = array_merge($c->data ?? [], ['_anexos' => $anexos]);
+
         $c->fill([
             'source_path' => $path,
             'source_sha256' => hash('sha256', $bin),
@@ -104,6 +117,7 @@ class Contratacion
             'sha256_enviado' => $c->source_sha256,
             'hojas' => $paginas,
             'terminos' => $c->termsVersion?->version,
+            'anexos' => array_map(fn ($a) => $a['nombre'].' · '.$a['sha256'], $anexos),
             'correo' => $this->correos->documentoEnviado($c),
         ]);
     }

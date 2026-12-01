@@ -54,6 +54,14 @@ return [
         'jose' => 'prestadores/ine-frente-jose.jpg',
     ],
 
+    // Anexo A: catálogos vigentes. Se suben desde el panel; al enviar cada documento se
+    // congela una copia dentro de su carpeta, así un catálogo nuevo no cambia lo ya firmado.
+    // 'para' indica en qué documentos va.
+    'anexos_catalogo' => [
+        'planes' => ['letra' => 'A', 'nombre' => 'Catálogo de planes', 'ruta' => 'anexos/catalogo-planes.pdf', 'para' => ['contrato']],
+        'extra' => ['letra' => 'A', 'nombre' => 'Catálogo de servicios extra', 'ruta' => 'anexos/catalogo-servicios-extra.pdf', 'para' => ['contrato', 'orden_servicio']],
+    ],
+
     'firma' => [
         // Vigencia del código que se manda al correo para confirmar la firma.
         'otp_minutos' => 15,

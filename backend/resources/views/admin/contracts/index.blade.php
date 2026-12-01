@@ -57,6 +57,27 @@
   </div>
 
   <section class="mt-4 card">
+    <p class="kicker">Anexo A · Catálogos vigentes</p>
+    <p class="mt-1 text-sm text-zinc-400">Van dentro del contrato (y el de servicios extra también en las órdenes de servicio) y adjuntos al correo de envío. Cada documento guarda la copia vigente al enviarse.</p>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+      @foreach (config('cometax.anexos_catalogo') as $clave => $a)
+        <form method="POST" action="{{ route('admin.contracts.catalog') }}" enctype="multipart/form-data" class="rounded-xl border border-white/10 p-4 space-y-2">
+          @csrf
+          <input type="hidden" name="anexo" value="{{ $clave }}">
+          <p class="text-sm font-medium">{{ $a['nombre'] }}</p>
+          @if ($catalogos[$clave])
+            <p class="text-xs text-emerald-300">Cargado el {{ \Illuminate\Support\Carbon::createFromTimestamp($catalogos[$clave])->timezone('America/Mexico_City')->format('d/m/Y H:i') }}</p>
+          @else
+            <p class="text-xs text-amber-200">Falta: los documentos saldrán sin este anexo.</p>
+          @endif
+          <input type="file" name="archivo" accept="application/pdf" class="block w-full text-xs text-zinc-300 file:mr-3 file:rounded-control file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-black" required>
+          <button class="btn h-9">{{ $catalogos[$clave] ? 'Reemplazar' : 'Subir' }} catálogo</button>
+        </form>
+      @endforeach
+    </div>
+  </section>
+
+  <section class="mt-4 card">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
         <p class="kicker">Anexo H · INE de los prestadores (solo el frente)</p>
