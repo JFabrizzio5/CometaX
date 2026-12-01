@@ -56,6 +56,17 @@
     </section>
   </div>
 
+  @php $vivo = $latido && $latido > now()->subMinutes(5)->timestamp; @endphp
+  <section class="mt-4 rounded-card border p-5 text-sm {{ $vivo ? 'border-emerald-400/30 bg-emerald-500/5' : 'border-amber-400/40 bg-amber-500/10' }}">
+    @if ($vivo)
+      <p class="text-emerald-200"><b>Recordatorios automáticos activos.</b> El programador corrió por última vez {{ \Illuminate\Support\Carbon::createFromTimestamp($latido)->diffForHumans() }}. Salen todos los días a las 10:00.</p>
+    @else
+      <p class="text-amber-100"><b>Los recordatorios automáticos no están corriendo.</b> {{ $latido ? 'El programador se detuvo '.\Illuminate\Support\Carbon::createFromTimestamp($latido)->diffForHumans().'.' : 'El programador nunca ha corrido en este servidor.' }}
+        Falta el cron en hPanel → Avanzado → Trabajos Cron, cada minuto:</p>
+      <code class="mt-2 block break-all rounded-lg bg-black/40 px-3 py-2 font-mono text-xs text-zinc-200">cd /home/u413918370/domains/cometax.click/laravel && /usr/bin/php artisan schedule:run >> /dev/null 2>&1</code>
+    @endif
+  </section>
+
   <section class="mt-4 card">
     <p class="kicker">Anexo A · Catálogos vigentes</p>
     <p class="mt-1 text-sm text-zinc-400">Van dentro del contrato (y el de servicios extra también en las órdenes de servicio) y adjuntos al correo de envío. Cada documento guarda la copia vigente al enviarse.</p>

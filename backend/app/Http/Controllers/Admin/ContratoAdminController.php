@@ -40,6 +40,7 @@ class ContratoAdminController extends Controller
             'template' => ContractTemplate::current(),
             'porAceptar' => Contract::where('status', 'firmado')->count(),
             'sello' => $sello->disponible() ? $sello->huella() : null,
+            'latido' => Storage::disk('local')->exists('programador/latido.txt') ? Storage::disk('local')->lastModified('programador/latido.txt') : null,
             'catalogos' => collect(config('cometax.anexos_catalogo'))->map(fn ($a) => Storage::disk('local')->exists($a['ruta']) ? Storage::disk('local')->lastModified($a['ruta']) : null),
             'inePrestadores' => collect(config('cometax.ine_prestadores'))->map(fn ($r) => Storage::disk('local')->exists($r) ? Storage::disk('local')->lastModified($r) : null),
         ]);
