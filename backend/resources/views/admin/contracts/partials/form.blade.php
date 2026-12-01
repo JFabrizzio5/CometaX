@@ -44,6 +44,8 @@
         <div><label class="lbl">Pago</label><select name="data[pago]" class="inp"><option value="">Que elija</option><option value="prepago" @selected($o('pago') === 'prepago')>Por adelantado</option><option value="30" @selected((string) $o('pago') === '30')>A 30 días</option></select></div>
         <div><label class="lbl">Inicio</label><input type="date" name="data[plan_inicio]" value="{{ $o('plan_inicio') }}" class="inp"></div>
         <div><label class="lbl">Día de pago</label><input type="number" min="1" max="28" name="data[plan_dia_pago]" value="{{ $o('plan_dia_pago') }}" class="inp"></div>
+        <div><label class="lbl">Moneda</label><select name="data[moneda]" class="inp" data-moneda><option value="MXN" @selected($o('moneda', 'MXN') === 'MXN')>Pesos (MXN)</option><option value="USD" @selected($o('moneda') === 'USD')>Dólares (USD)</option></select>
+          <p class="hint hidden" data-solo-usd>En dólares: pon la mensualidad pactada (el catálogo es en pesos). Se agrega solo al Anexo F que el cliente puede pagar el equivalente en pesos al tipo de cambio FIX de Banxico.</p></div>
         <div><label class="lbl">Mensualidad pactada (con IVA)</label><input type="number" step="0.01" name="data[plan_mensualidad]" value="{{ $o('plan_mensualidad') }}" class="inp" placeholder="Catálogo"></div>
         <div><label class="lbl">Plazo forzoso hasta</label><input type="date" name="data[plan_hasta]" value="{{ $o('plan_hasta') }}" class="inp"></div>
         <div class="sm:col-span-2"><label class="lbl">Diagnóstico acreditable</label><input name="data[plan_diagnostico]" value="{{ $o('plan_diagnostico') }}" class="inp"></div>
@@ -80,6 +82,10 @@
         </p>
         <script>
         (function () {
+          const m = document.querySelector('[data-moneda]');
+          if (m) { const t = () => document.querySelectorAll('[data-solo-usd]').forEach(e => e.classList.toggle('hidden', m.value !== 'USD')); m.addEventListener('change', t); t(); }
+        })();
+        (function () {
           const cuentas = @json($cuentas);
           const cobra = document.querySelector('[data-cobra]'), clabe = document.querySelector('[data-clabe]'), banco = document.querySelector('[data-banco]');
           let previa = cuentas[cobra.value] || null;
@@ -99,7 +105,8 @@
           pintar(true);
         })();
         </script>
-        <div><label class="lbl">Otro método (cuál)</label><input name="data[pago_otro]" value="{{ $o('pago_otro') }}" class="inp"></div>
+        <div><label class="lbl">Otro método (cuál)</label><input name="data[pago_otro]" value="{{ $o('pago_otro') }}" class="inp" placeholder="Ej. cripto: USDT red Tron; wallet por correo">
+          <p class="hint">Cripto, PayPal, tarjeta… Si es cripto pon moneda y red; la wallet se manda por correo como la CLABE.</p></div>
         <div><label class="lbl">Condiciones particulares</label><select name="data[anexo_f]" class="inp"><option value="no">No aplica</option><option value="si" @selected($o('anexo_f') === 'si')>Sí, Anexo F</option></select></div>
         <div class="sm:col-span-3"><label class="lbl">Anexo F · condiciones particulares</label><textarea name="data[condiciones_particulares]" rows="3" class="inp">{{ $o('condiciones_particulares') }}</textarea></div>
       </div>

@@ -372,10 +372,10 @@ class GeneradorPdf
         $v['contrato_num'] = $c->folio;
         $v['fecha_firma'] = $c->signed_at ? $c->signed_at->timezone('America/Mexico_City')->format('d/m/Y') : '';
         if (filled($d['plan_mensualidad'] ?? null)) {
-            $v['plan_mensualidad'] = '$'.number_format((float) $d['plan_mensualidad'], 2).' MXN';
+            $v['plan_mensualidad'] = '$'.number_format((float) $d['plan_mensualidad'], 2).' '.($d['moneda'] ?? 'MXN');
         }
         if (filled($d['extra_precio'] ?? null) && is_numeric($d['extra_precio'])) {
-            $v['extra_precio'] = '$'.number_format((float) $d['extra_precio'], 2).' + IVA';
+            $v['extra_precio'] = '$'.number_format((float) $d['extra_precio'], 2).' '.($d['moneda'] ?? 'MXN').' + IVA';
         }
         foreach (['plan_inicio', 'plan_hasta', 'cli_escritura_fecha'] as $f) {
             if (filled($d[$f] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d[$f])) {

@@ -58,6 +58,16 @@ class Contratacion
                     $data['pago_clabe'] = $cuenta['clabe'];
                     $data['pago_banco'] = $data['pago_banco'] ?? $cuenta['banco'].' · '.config('cometax.prestadores.'.$data['cobra']);
                 }
+                // Dólares: la cláusula Sexta dice «moneda nacional», así que se pacta como condición
+                // particular (Anexo F, que prevalece) con la regla de la Ley Monetaria.
+                if (($data['moneda'] ?? 'MXN') === 'USD') {
+                    $usd = 'Moneda: las partes acuerdan que la contraprestación de este contrato se expresa en dólares de los Estados Unidos de América (USD), con el IVA en la misma moneda. '
+                        .'Conforme al artículo 8 de la Ley Monetaria, EL CLIENTE puede pagar el equivalente en moneda nacional al tipo de cambio FIX publicado por el Banco de México en el Diario Oficial de la Federación el día hábil anterior al pago. '
+                        .'Los comprobantes fiscales se emiten en USD con ese tipo de cambio.';
+                    $data['anexo_f'] = 'si';
+                    $data['condiciones_particulares'] = trim(($data['condiciones_particulares'] ?? '')."\n".$usd);
+                }
+
                 // Ambos: cada pago se divide; las dos cuentas configuradas, cada quien factura su parte.
                 if (($data['cobra'] ?? '') === 'ambos') {
                     $data['reparto'] = $data['reparto'] ?? '50 % a cada uno';

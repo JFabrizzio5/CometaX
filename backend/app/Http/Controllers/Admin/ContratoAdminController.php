@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
 class ContratoAdminController extends Controller
 {
     /** Campos comerciales que, si CometaX los llena, el cliente ya no puede cambiar. */
-    private const PACTADOS = ['contrata', 'plan', 'modalidad', 'pago', 'plan_inicio', 'plan_dia_pago', 'extra_servicio', 'plan_mensualidad', 'plan_hasta'];
+    private const PACTADOS = ['moneda', 'contrata', 'plan', 'modalidad', 'pago', 'plan_inicio', 'plan_dia_pago', 'extra_servicio', 'plan_mensualidad', 'plan_hasta'];
 
     public function __construct(private Contratacion $flujo) {}
 
@@ -158,7 +158,9 @@ class ContratoAdminController extends Controller
             'data.pago' => ['nullable', Rule::in(['prepago', '30'])],
             'data.plan_inicio' => ['nullable', 'date'],
             'data.plan_dia_pago' => ['nullable', 'integer', 'between:1,28'],
-            'data.plan_mensualidad' => ['nullable', 'numeric', 'min:0'],
+            'data.moneda' => ['nullable', Rule::in(['MXN', 'USD'])],
+            // En dólares no hay precio de catálogo: la mensualidad se pacta aquí.
+            'data.plan_mensualidad' => [Rule::requiredIf(fn () => $request->input('data.moneda') === 'USD' && $request->input('data.contrata') !== 'extra'), 'nullable', 'numeric', 'min:0'],
             'data.plan_hasta' => ['nullable', 'date'],
             'data.plan_diagnostico' => ['nullable', 'string', 'max:60'],
             'data.extra_servicio' => ['nullable', 'string', 'max:200'],

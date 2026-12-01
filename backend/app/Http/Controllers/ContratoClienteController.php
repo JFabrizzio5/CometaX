@@ -159,7 +159,7 @@ class ContratoClienteController extends Controller
         // Mensualidad y plazo forzoso salen del catálogo si CometaX no los fijó.
         $todo = array_merge($contract->data ?? [], $datos);
         if (in_array($todo['contrata'] ?? '', ['plan', 'ambos'], true) && ! empty($todo['plan']) && ! empty($todo['modalidad'])) {
-            if (! in_array('plan_mensualidad', $contract->dato('_bloqueados', []), true)) {
+            if (! in_array('plan_mensualidad', $contract->dato('_bloqueados', []), true) && $contract->dato('moneda', 'MXN') === 'MXN') {
                 $datos['plan_mensualidad'] = config("cometax.planes.{$todo['plan']}.{$todo['modalidad']}");
             }
             if (! in_array('plan_hasta', $contract->dato('_bloqueados', []), true) && ! empty($todo['plan_inicio'])) {

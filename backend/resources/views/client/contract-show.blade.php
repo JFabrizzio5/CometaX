@@ -182,7 +182,7 @@
                 {{ ['plan' => 'Plan mensual', 'extra' => 'Servicio extra', 'ambos' => 'Plan mensual y servicio extra'][$contract->dato('contrata')] ?? '' }}
                 @if ($contract->dato('plan')) · {{ $planes[$contract->dato('plan')]['nombre'] ?? '' }} @endif
                 @if ($contract->dato('modalidad')) · {{ $contract->dato('modalidad') === 'congelado' ? 'precio congelado 6 meses' : 'mes a mes' }} @endif
-                @if ($contract->dato('plan_mensualidad')) · ${{ number_format((float) $contract->dato('plan_mensualidad')) }} al mes con IVA @endif
+                @if ($contract->dato('plan_mensualidad')) · ${{ number_format((float) $contract->dato('plan_mensualidad')) }} {{ $contract->dato('moneda', 'MXN') }} al mes con IVA @endif
               </p>
             </div>
           @endif

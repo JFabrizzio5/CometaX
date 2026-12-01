@@ -433,6 +433,26 @@ class ContratacionEnLineaTest extends TestCase
             ->assertSee('000000000000000022')->assertSee('Ambos (dividido o a cualquiera de las dos cuentas)');
     }
 
+    public function test_contrato_en_dolares_pacta_la_moneda_en_el_anexo_f(): void
+    {
+        [$client] = $this->clienteConAdmin();
+        $this->subirPlantilla(conMapa: true);
+        // En USD la mensualidad es obligatoria (el catálogo es en pesos).
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'contrato',
+            'data' => ['moneda' => 'USD', 'contrata' => 'plan', 'cobra' => 'joseph', 'metodo' => 'otro', 'pago_otro' => 'USDT red Tron', 'anexo_f' => 'no'],
+        ])->assertSessionHasErrors('data.plan_mensualidad');
+
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.store'), [
+            'client_id' => $client->id, 'kind' => 'contrato',
+            'data' => ['moneda' => 'USD', 'contrata' => 'plan', 'plan_mensualidad' => 2500, 'cobra' => 'joseph', 'metodo' => 'otro', 'pago_otro' => 'USDT red Tron', 'anexo_f' => 'no'],
+        ])->assertSessionHasNoErrors();
+        $c = Contract::firstOrFail();
+        $this->assertSame('si', $c->dato('anexo_f'));
+        $this->assertStringContainsString('artículo 8 de la Ley Monetaria', $c->dato('condiciones_particulares'));
+        $this->assertContains('moneda', $c->dato('_bloqueados'));
+    }
+
     public function test_qr_del_contrato_completo_y_expediente(): void
     {
         [$client, $user] = $this->clienteConAdmin();
