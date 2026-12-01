@@ -405,11 +405,13 @@ class GeneradorPdf
     {
         $total = $pdf->getNumPages();
         $codigos = [];
-        // Sin márgenes: TCPDF recorta el QR al espacio entre x y el margen derecho.
-        $pdf->SetMargins(0, 0, 0);
 
         for ($i = 1; $i <= $total; $i++) {
             $pdf->setPage($i);
+            // setPage() restaura márgenes y salto automático de esa hoja: sin esto
+            // el QR del pie abre hojas en blanco al final del documento.
+            $pdf->SetAutoPageBreak(false, 0);
+            $pdf->SetMargins(0, 0, 0);
             $w = $pdf->getPageWidth();
             $h = $pdf->getPageHeight();
 

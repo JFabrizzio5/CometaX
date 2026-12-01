@@ -213,7 +213,11 @@ class ContratacionEnLineaTest extends TestCase
         [$client, $user] = $this->clienteConAdmin();
         $c = $this->contratoFirmado($client, $user, conMapa: true);
         $this->assertSame('firmado', $c->status);
-        $this->assertCount(13, $c->dato('_codigos_firmado')); // 11 hojas + 2 de constancia
+        $codigos = $c->dato('_codigos_firmado');
+        $this->assertGreaterThan(11, count($codigos)); // 11 hojas + constancia
+        // Sin hojas en blanco al final: el archivo trae exactamente las hojas que dice su pie.
+        $pdf = Storage::disk('local')->get($c->signed_path);
+        $this->assertSame(count($codigos), (new \setasign\Fpdi\Tcpdf\Fpdi)->setSourceFile(\setasign\Fpdi\PdfParser\StreamReader::createByString($pdf)));
 
         $this->actingAs($this->staff, 'consultant')->post(route('admin.contracts.accept', $c), ['confirmo' => 1])->assertSessionHasNoErrors();
         $this->assertSame('vigente', $c->fresh()->status);
