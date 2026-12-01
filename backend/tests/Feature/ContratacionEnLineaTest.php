@@ -787,6 +787,10 @@ class ContratacionEnLineaTest extends TestCase
     {
         [$client, $user] = $this->clienteConAdmin();
         $c = $this->contratoFirmado($client, $user, conMapa: true);
+        // Ya firmado, el botón del correo de la INE trae la frase explícita.
+        $this->actingAs($user, 'web')->get(route('client.contracts.show', $c))->assertOk()
+            ->assertSee(rawurlencode('He leído el contrato '.$c->folio), false)
+            ->assertSee('textualmente');
         $this->assertNull($c->dato('_testigo'));
         $this->assertNull($c->events()->where('event', 'firmado_por_cliente')->first()->details['testigo']);
     }

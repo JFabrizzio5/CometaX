@@ -224,6 +224,27 @@ class Contract extends Model
             .' con '.implode(' y ', config('cometax.prestadores')).' (CometaX).';
     }
 
+    /**
+     * Correo ya escrito con el que el cliente manda su INE: un solo lugar para el asunto y el
+     * texto, así el botón «Abrir el correo ya escrito» dice lo mismo antes y después de firmar.
+     *
+     * @return array{asunto: string, cuerpo: string, mailto: string}
+     */
+    public function correoIne(?string $firmante = null): array
+    {
+        $asunto = 'INE · '.$this->folio.' · '.$this->dato('cli_nombre', $this->client?->name);
+        $cuerpo = $this->fraseIne()."\n\n"
+            .'Adjunto copia de mi INE (por ambos lados). Leyenda escrita sobre la copia: «Copia exclusiva para el contrato CometaX núm. '
+            .$this->folio.' — fecha '.now('America/Mexico_City')->format('d/m/Y')."».\n\n"
+            .implode("\n", array_filter([$firmante ?: $this->signer_name ?: $this->dato('cli_firmante'), $this->dato('cli_cargo'), $this->dato('cli_nombre')]));
+
+        return [
+            'asunto' => $asunto,
+            'cuerpo' => $cuerpo,
+            'mailto' => 'mailto:'.config('cometax.buzon').'?subject='.rawurlencode($asunto).'&body='.rawurlencode($cuerpo),
+        ];
+    }
+
     public function urlVerificacion(): string
     {
         return route('verify.contract', ['folio' => $this->folio, 't' => $this->tokenVerificacion()]);
