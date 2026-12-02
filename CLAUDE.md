@@ -38,7 +38,7 @@ Planes: Essential/Growth/Enterprise del catálogo 2026 (aprobados por el usuario
 Dentro de `#plans` (2026-12-02): «para qué es» y límites en cada tarjeta, aviso de que es necesario leer los
 Términos y condiciones vigentes antes de contratar (soporte no 24/7), tabla `#plan-compare` y `#plan-terms` con
 resumen plegable. Sale de los Términos y condiciones v1.0, sección 04: si cambian, actualizar aquí también.
-Mes a mes: los precios de lista pueden cambiar cada trimestre (decisión del usuario, 2026-12-02).
+Mes a mes: la landing dice «precio sujeto a cambios», sin periodicidad; no se tocan los términos (decisión del usuario, 2026-12-02).
 Los links "Diagnóstico gratis" van a `diagnostico/`; "Elegir plan" pasa `?plan=`.
 
 ## Estructura de la página (`<main id="view-home">`)
