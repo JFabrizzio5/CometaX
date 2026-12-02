@@ -55,7 +55,7 @@ con `showPage('home'|'hub')`.
 `translations = { en: {...}, es: {...} }` con `data-i18n="clave"` en el HTML.
 El literal del HTML es el **inglés**; el español vive solo en el diccionario.
 
-- **Las dos listas deben tener exactamente las mismas claves** (hoy 307 c/u). Si
+- **Las dos listas deben tener exactamente las mismas claves** (hoy 309 c/u). Si
   agregas texto nuevo, agrégalo a EN **y** ES o el toggle mostrará inglés suelto.
 - `toggleLanguage()` cambia el texto dentro de un `setTimeout(..., 200)`. Si
   verificas por script, **espera >300 ms** o leerás el valor viejo y creerás que

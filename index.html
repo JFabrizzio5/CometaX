@@ -347,6 +347,10 @@
         .lcard { border-radius: var(--r-md); background: #fff; border: 1px solid rgba(11,11,15,.1); padding: 28px; box-shadow: 0 10px 40px -18px rgba(11,11,15,.25); position: relative; }
         .lcard.pro { border: 2px solid var(--violet); background: linear-gradient(180deg, rgba(124,58,237,.07), #fff); box-shadow: 0 24px 70px -22px rgba(124,58,237,.45); }
         .lcard .t { font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #6b6a76; }
+        .realcost { margin: 16px 0 0; padding: 14px 16px; border-radius: 14px; background: #f4f3f7; border: 1px solid rgba(11,11,15,.08); }
+        .realcost .rl { display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #55545f; }
+        .realcost b { display: block; font-family: 'Archivo Black'; font-style: italic; font-weight: 400; font-size: clamp(30px, 3vw, 40px); line-height: 1.1; color: #0b0b0f; margin: 6px 0 4px; }
+        .realcost .ru { display: block; font-size: 12px; color: #6b6a76; line-height: 1.45; }
         .lcard .price { font-family: 'Archivo Black'; font-style: italic; font-size: clamp(30px, 3vw, 40px); margin: 16px 0 2px; }
         .lcard ul { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 10px; font-size: 14px; color: #34333d; }
         .lcard li { display: flex; gap: 10px; }
@@ -853,7 +857,8 @@
                         <div class="t">✗ <span data-i18n="cmp_a_tag">Hiring 1 senior dev</span></div>
                         <div class="price" style="color:#9a99a6">$35–55k</div>
                         <div class="mono" style="font-size:12px;color:#6b6a76">MXN / mes</div>
-                        <p style="font-size:13px;color:#6b6a76;margin:14px 0 0" data-i18n="cmp_a_note">+ about 25–35 % in mandatory employer costs: IMSS, INFONAVIT (5 %), year-end bonus (15 days), vacation (12 days + 25 % premium) and state payroll tax. Real cost: roughly <b>$44–74k a month</b>, before recruiting and turnover.</p>
+                        <p style="font-size:13px;color:#6b6a76;margin:14px 0 0" data-i18n="cmp_a_note">+ 25–35 % in mandatory employer costs: IMSS, INFONAVIT (5 %), year-end bonus (15 days), vacation (12 days + 25 % premium) and state payroll tax.</p>
+                        <div class="realcost"><span class="rl" data-i18n="cmp_real_l">Real cost to the company</span><b>≈ $44–74k</b><span class="ru" data-i18n="cmp_real_u">MXN / month · salary × 1.25 to 1.35, before recruiting and turnover</span></div>
                         <ul style="color:#6b6a76">
                             <li><span>—</span><span data-i18n="cmp_a_1">One person. One profile. One point of failure.</span></li>
                             <li><span>—</span><span data-i18n="cmp_a_2">No QA, no DevOps, no architecture.</span></li>
@@ -884,7 +889,7 @@
                         </ul>
                     </div>
                 </div>
-                <p class="reveal" style="margin:18px 0 0;font-size:12px;color:#6b6a76;line-height:1.6" data-i18n="cmp_src">Sources: CometaX Terms and Conditions of the service v1.0 (section 04) and plan catalog Dec 2026 – Jan 2027. Employer costs estimated with the legal minimums of the Federal Labor Law, the Social Security Law and the INFONAVIT Law; they vary by state, salary and work-risk class.</p>
+                <p class="reveal" style="margin:18px 0 0;font-size:12px;color:#6b6a76;line-height:1.6" data-i18n="cmp_src"><b>Sources.</b> Senior salary range ($35–55k): CometaX plan catalog, Dec 2026 – Jan 2027 (market estimate). Employer costs, legal minimums: <a href="https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf" target="_blank" rel="noopener" style="color:#4b4a55;text-decoration:underline">Federal Labor Law</a> (year-end bonus art. 87, vacation art. 76, vacation premium art. 80), <a href="https://www.diputados.gob.mx/LeyesBiblio/pdf/LSS.pdf" target="_blank" rel="noopener" style="color:#4b4a55;text-decoration:underline">Social Security Law</a> (IMSS employer contributions), <a href="https://www.diputados.gob.mx/LeyesBiblio/pdf/LIFNVT.pdf" target="_blank" rel="noopener" style="color:#4b4a55;text-decoration:underline">INFONAVIT Law</a> (5 %, art. 29) and each state's payroll tax. The 25–35 % varies by state, salary and work-risk class. CometaX plans: Terms and Conditions of the service v1.0, section 04.</p>
                 <div class="quote-strip reveal">
                     <div><h3 data-i18n="cmp_quote_t">Bigger project? We quote it separately.</h3><p data-i18n="cmp_quote_d">Full products, AI, legacy modernization or complex integrations. Defined scope, down payment and staged deliveries.</p></div>
                     <a href="diagnostico/?plan=project" class="pill pill-light"><span data-i18n="cmp_quote_cta">Request a quote</span> <span class="arr">↗</span></a>
@@ -1179,7 +1184,9 @@
     // ================= 1. I18N (mismo esquema que la landing actual) =================
     const translations = {
             "en": {
-                    "cmp_src": "Sources: CometaX Terms and Conditions of the service v1.0 (section 04) and plan catalog Dec 2026 – Jan 2027. Employer costs estimated with the legal minimums of the Federal Labor Law, the Social Security Law and the INFONAVIT Law; they vary by state, salary and work-risk class.",
+                    "cmp_real_u": "MXN / month · salary × 1.25 to 1.35, before recruiting and turnover",
+                    "cmp_real_l": "Real cost to the company",
+                    "cmp_src": "<b>Sources.</b> Senior salary range ($35–55k): CometaX plan catalog, Dec 2026 – Jan 2027 (market estimate). Employer costs, legal minimums: <a href=\"https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf\" target=\"_blank\" rel=\"noopener\" style=\"color:#4b4a55;text-decoration:underline\">Federal Labor Law</a> (year-end bonus art. 87, vacation art. 76, vacation premium art. 80), <a href=\"https://www.diputados.gob.mx/LeyesBiblio/pdf/LSS.pdf\" target=\"_blank\" rel=\"noopener\" style=\"color:#4b4a55;text-decoration:underline\">Social Security Law</a> (IMSS employer contributions), <a href=\"https://www.diputados.gob.mx/LeyesBiblio/pdf/LIFNVT.pdf\" target=\"_blank\" rel=\"noopener\" style=\"color:#4b4a55;text-decoration:underline\">INFONAVIT Law</a> (5 %, art. 29) and each state's payroll tax. The 25–35 % varies by state, salary and work-risk class. CometaX plans: Terms and Conditions of the service v1.0, section 04.",
                     "cmp2_swipe": "Swipe to see the three plans →",
                     "nav_compare": "Compare",
                     "nav_terms": "Conditions",
@@ -1353,7 +1360,7 @@
                     "cmp_title": "ONE DEV ON PAYROLL<br>VS. A WHOLE TEAM",
                     "cmp_sub": "You don't need to hire, manage and retain a technical team. That's the part that's expensive, slow, and distracts you from your business.",
                     "cmp_a_tag": "Hiring 1 senior dev",
-                    "cmp_a_note": "+ about 25–35 % in mandatory employer costs: IMSS, INFONAVIT (5 %), year-end bonus (15 days), vacation (12 days + 25 % premium) and state payroll tax. Real cost: roughly <b>$44–74k a month</b>, before recruiting and turnover.",
+                    "cmp_a_note": "+ 25–35 % in mandatory employer costs: IMSS, INFONAVIT (5 %), year-end bonus (15 days), vacation (12 days + 25 % premium) and state payroll tax.",
                     "cmp_a_1": "One person. One profile. One point of failure.",
                     "cmp_a_2": "No QA, no DevOps, no architecture.",
                     "cmp_a_3": "Months to hire. You carry the payroll risk.",
@@ -1488,7 +1495,9 @@
                     "nav_portfolio": "Portfolio"
             },
             "es": {
-                    "cmp_src": "Fuentes: Términos y condiciones del servicio de CometaX v1.0 (sección 04) y catálogo de planes dic 2026 – ene 2027. Costo patronal estimado con los mínimos de la Ley Federal del Trabajo, la Ley del Seguro Social y la Ley del INFONAVIT; varía por estado, salario y clase de riesgo.",
+                    "cmp_real_u": "MXN / mes · sueldo × 1.25 a 1.35, sin contar reclutamiento ni rotación",
+                    "cmp_real_l": "Costo real para la empresa",
+                    "cmp_src": "<b>Fuentes.</b> Rango de sueldo senior ($35–55k): catálogo de planes CometaX, dic 2026 – ene 2027 (estimación de mercado). Costo patronal, mínimos de ley: <a href=\"https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf\" target=\"_blank\" rel=\"noopener\" style=\"color:#4b4a55;text-decoration:underline\">Ley Federal del Trabajo</a> (aguinaldo art. 87, vacaciones art. 76, prima vacacional art. 80), <a href=\"https://www.diputados.gob.mx/LeyesBiblio/pdf/LSS.pdf\" target=\"_blank\" rel=\"noopener\" style=\"color:#4b4a55;text-decoration:underline\">Ley del Seguro Social</a> (cuotas patronales del IMSS), <a href=\"https://www.diputados.gob.mx/LeyesBiblio/pdf/LIFNVT.pdf\" target=\"_blank\" rel=\"noopener\" style=\"color:#4b4a55;text-decoration:underline\">Ley del INFONAVIT</a> (5 %, art. 29) y el impuesto sobre nómina de cada estado. El 25–35 % varía por estado, salario y clase de riesgo. Planes CometaX: Términos y condiciones del servicio v1.0, sección 04.",
                     "cmp2_swipe": "Desliza para ver los tres planes →",
                     "nav_compare": "Comparar",
                     "nav_terms": "Condiciones",
@@ -1662,7 +1671,7 @@
                     "cmp_title": "UN DEV EN NÓMINA<br>VS. UN EQUIPO COMPLETO",
                     "cmp_sub": "No necesitas contratar, gestionar y retener un equipo técnico. Esa parte es la cara, la lenta, y la que te distrae de tu negocio.",
                     "cmp_a_tag": "Contratar 1 dev senior",
-                    "cmp_a_note": "+ entre 25 y 35 % de costo patronal obligatorio: IMSS, INFONAVIT (5 %), aguinaldo (15 días), vacaciones (12 días + 25 % de prima) e impuesto sobre nómina estatal. Costo real: alrededor de <b>$44–74k al mes</b>, sin contar reclutamiento ni rotación.",
+                    "cmp_a_note": "+ 25 a 35 % de costo patronal obligatorio: IMSS, INFONAVIT (5 %), aguinaldo (15 días), vacaciones (12 días + 25 % de prima) e impuesto sobre nómina estatal.",
                     "cmp_a_1": "Una sola persona. Un solo perfil. Un solo punto de falla.",
                     "cmp_a_2": "Sin QA, sin DevOps, sin arquitectura.",
                     "cmp_a_3": "Meses para contratar. Tú cargas con el riesgo de nómina.",
