@@ -35,6 +35,9 @@ por CDN, ninguna ruta local que pueda dar 404.
 v2: Three.js r128 + SVGLoader se cargan **después** y solo si el equipo da (modo ligero
 automático; `?lite=1` lo fuerza). Font Awesome y Google Fonts (Archivo Black + Space Grotesk).
 Planes: Essential/Growth/Enterprise del catálogo 2026 (aprobados por el usuario el 2026-11-09).
+Dentro de `#plans` (2026-12-02): «para qué es» y límites en cada tarjeta, aviso de que el soporte no es 24/7,
+recomendación de leer los términos, y bloques `#plan-compare`, `#plan-projects` (cupos a la par), `#plan-sizes` y
+`#plan-terms`. Todo sale de los Términos y condiciones v1.0, sección 04: si cambian, actualizar aquí también.
 Los links "Diagnóstico gratis" van a `diagnostico/`; "Elegir plan" pasa `?plan=`.
 
 ## Estructura de la página (`<main id="view-home">`)
@@ -51,7 +54,7 @@ con `showPage('home'|'hub')`.
 `translations = { en: {...}, es: {...} }` con `data-i18n="clave"` en el HTML.
 El literal del HTML es el **inglés**; el español vive solo en el diccionario.
 
-- **Las dos listas deben tener exactamente las mismas claves** (hoy 205 c/u). Si
+- **Las dos listas deben tener exactamente las mismas claves** (hoy 335 c/u). Si
   agregas texto nuevo, agrégalo a EN **y** ES o el toggle mostrará inglés suelto.
 - `toggleLanguage()` cambia el texto dentro de un `setTimeout(..., 200)`. Si
   verificas por script, **espera >300 ms** o leerás el valor viejo y creerás que

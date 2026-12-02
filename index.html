@@ -518,10 +518,75 @@
             .ed-chap.low { padding: 0 16px; bottom: 16vh; }
             .ed-progress { left: 16px; right: 16px; }
         }
+
+        /* ---- Planes: para qué es, cupos, comparativa, tamaños y condiciones ---- */
+        .psub { position: sticky; top: 84px; z-index: 20; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; width: fit-content; max-width: 100%; margin: 22px auto 0; padding: 6px; border-radius: 999px; background: rgba(10,10,13,.82); border: 1px solid var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+        .psub a { font-size: 12px; font-weight: 500; color: rgba(255,255,255,.75); padding: 7px 13px; border-radius: 999px; white-space: nowrap; transition: .2s; }
+        .psub a:hover { color: #fff; background: rgba(255,255,255,.08); }
+        @media (max-width: 999px) { .psub { position: static; border-radius: 18px; } }
+        @media (max-width: 680px) { .psub a { font-size: 11.5px; padding: 6px 10px; } }
+        .plan .plim + .pno { margin-top: 14px; }
+        .not247 { display: flex; gap: 12px; align-items: flex-start; max-width: 860px; margin: 16px auto 0; padding: 12px 18px; border-radius: 14px; border: 1px solid rgba(251,191,36,.35); background: rgba(251,191,36,.07); font-size: 13px; color: #fde68a; line-height: 1.55; }
+        .not247 i { margin-top: 3px; }
+        .plan .ppurpose { font-size: 13px; line-height: 1.55; color: #e4e4ea; margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.03); border-left: 3px solid var(--lav); }
+        .plan .ppurpose b { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--lav); margin-bottom: 4px; font-weight: 400; }
+        .plan .plim { display: grid; gap: 7px; margin: 14px 0 0; padding: 0; font-size: 12.5px; }
+        .plan .plim div { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 7px; border-bottom: 1px dashed var(--line); }
+        .plan .plim dt { color: #8d8c98; }
+        .plan .plim dd { margin: 0; color: #fff; text-align: right; font-weight: 600; }
+        .slots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; justify-content: flex-end; }
+        .slot { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(196,181,253,.45); color: #ddd6fe; background: rgba(124,58,237,.14); }
+        .slot.l { border-color: rgba(134,239,172,.5); color: #bbf7d0; background: rgba(34,197,94,.12); }
+        .pblock { margin-top: clamp(56px, 7vw, 96px); scroll-margin-top: 150px; }
+        .pblock h3.bt { font-family: 'Archivo Black'; font-style: italic; text-transform: uppercase; font-size: clamp(24px, 3.4vw, 40px); line-height: 1.05; margin: 0 0 10px; }
+        .pblock > p.bs { color: var(--mut); font-size: 14.5px; line-height: 1.65; max-width: 820px; margin: 0 0 26px; }
+        .ptable-wrap { overflow-x: auto; border-radius: 18px; border: 1px solid var(--line); background: rgba(18,18,22,.7); -webkit-overflow-scrolling: touch; }
+        .ptable { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 13.5px; }
+        .ptable th, .ptable td { padding: 13px 16px; border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; }
+        .ptable th:first-child, .ptable td:first-child { text-align: left; color: #d6d6de; width: 40%; }
+        .ptable thead th { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--lav); background: rgba(255,255,255,.02); position: sticky; top: 0; }
+        .ptable thead th.pro, .ptable td.pro { background: rgba(124,58,237,.10); }
+        .ptable td { color: #fff; }
+        .ptable .y { color: #86efac; }
+        .ptable .n { color: #5b5a66; }
+        .ptable tr.grp td { font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: #8d8c98; background: rgba(255,255,255,.02); text-align: left; }
+        .ptable tbody tr:last-child td { border-bottom: 0; }
+        @media (max-width: 760px) { .ptable { min-width: 560px; font-size: 12.5px; } .ptable th:first-child, .ptable td:first-child { position: sticky; left: 0; z-index: 2; background: #121216; width: 150px; min-width: 150px; box-shadow: 1px 0 0 var(--line); } .ptable tr.grp td { position: static; } .swipe { display: block !important; } }
+        .swipe { display: none; font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--lav); margin: 0 0 8px; }
+        .pnote { font-size: 11.5px; color: #8d8c98; margin: 12px 0 0; line-height: 1.6; }
+        .sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        @media (max-width: 960px) { .sizes { grid-template-columns: 1fr; } }
+        .size h4 { margin: 0 0 4px; font-size: 22px; font-family: 'Archivo Black'; font-style: italic; text-transform: uppercase; }
+        .size .what { font-size: 13px; color: var(--mut); margin: 0 0 14px; line-height: 1.5; }
+        .size dl { display: grid; gap: 8px; margin: 0; font-size: 12.5px; }
+        .size dl div { display: grid; grid-template-columns: 42% 1fr; gap: 10px; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
+        .size dt { color: #8d8c98; }
+        .size dd { margin: 0; color: #fff; }
+        .size .ex { margin: 14px 0 0; font-size: 12.5px; color: #d6d6de; line-height: 1.55; }
+        .size .ex b { color: var(--lav); font-weight: 500; }
+        .rules { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 24px; margin: 20px 0 0; padding: 0; list-style: none; font-size: 13px; color: #c9c8d2; line-height: 1.55; }
+        .rules li { display: flex; gap: 10px; }
+        .rules li i { color: var(--lav); font-size: 10px; margin-top: 6px; }
+        @media (max-width: 760px) { .rules { grid-template-columns: 1fr; } }
+        .conds { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+        @media (max-width: 860px) { .conds { grid-template-columns: 1fr; } }
+        .conds .card h4 { margin: 0 0 12px; font-size: 17px; }
+        .conds .card h4 i { color: var(--lav); margin-right: 8px; }
+        .conds .card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13.5px; color: #c9c8d2; line-height: 1.55; }
+        .conds .card li { display: flex; gap: 10px; }
+        .conds .card li::before { content: '—'; color: #5b5a66; }
+        .resp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 12px; }
+        .resp div { text-align: center; padding: 10px 6px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid var(--line); }
+        .resp b { display: block; font-family: 'Archivo Black'; font-style: italic; font-size: 20px; color: #fff; }
+        .resp span { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #8d8c98; }
+        @media (max-width: 520px) { .resp { grid-template-columns: repeat(2, 1fr); } }
+        .totop { position: fixed; right: 18px; bottom: 18px; z-index: 40; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line2); background: rgba(10,10,13,.85); color: #fff; display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity .3s; backdrop-filter: blur(10px); }
+        .totop.on { opacity: 1; pointer-events: auto; }
     </style>
 </head>
 <body>
 
+<a href="#top" class="totop" id="totop" aria-label="Top"><i class="fas fa-arrow-up"></i></a>
 <nav class="nav" id="navbar">
     <div class="nav-in">
         <a href="#top" class="brand" aria-label="CometaX">
@@ -533,6 +598,7 @@
             <a href="#products" data-i18n="nav_products">Products</a>
             <a href="#cases" data-i18n="nav_cases">Work</a>
             <a href="#plans" data-i18n="nav_plans">Plans</a>
+            <a href="#plan-compare" data-i18n="nav_compare">Compare</a>
             <a href="#faq" data-i18n="nav_faq">FAQ</a>
             <a href="portafolio/" data-i18n="nav_portfolio">Portfolio</a>
         </div>
@@ -552,6 +618,8 @@
     <a href="#products" onclick="toggleMobileMenu()" data-i18n="nav_products">Products</a>
     <a href="#cases" onclick="toggleMobileMenu()" data-i18n="nav_cases">Work</a>
     <a href="#plans" onclick="toggleMobileMenu()" data-i18n="nav_plans">Plans</a>
+    <a href="#plan-compare" onclick="toggleMobileMenu()" data-i18n="nav_compare">Compare</a>
+    <a href="#plan-terms" onclick="toggleMobileMenu()" data-i18n="nav_terms">Conditions</a>
     <a href="#faq" onclick="toggleMobileMenu()" data-i18n="nav_faq">FAQ</a>
     <a href="portafolio/" data-i18n="nav_portfolio">Portfolio</a>
     <a href="diagnostico/" data-i18n="wa_btn">Free diagnosis</a>
@@ -836,6 +904,9 @@
                 <p class="sub" data-i18n="plans_sub">Monthly plans with the price frozen for 6 months, or a quote for one-off projects. One contact, 6+ specialists behind it.</p>
             </div>
             <div class="vat-big reveal"><i class="fas fa-receipt"></i><span data-i18n="pl_vat_big">Plans in Mexican pesos <b>with VAT included</b></span></div>
+            <nav class="psub reveal" aria-label="Plans"><a href="#plans"><span data-i18n="ps_plans">Plans</span></a><a href="#plan-compare"><span data-i18n="ps_cmp">Compare</span></a><a href="#plan-projects"><span data-i18n="ps_proj">Projects at once</span></a><a href="#plan-sizes"><span data-i18n="ps_sizes">Project sizes</span></a><a href="#plan-terms"><span data-i18n="ps_terms">Conditions</span></a></nav>
+            <div class="not247 reveal"><i class="fas fa-clock"></i><span data-i18n="pl_not247"><b>Support is not 24/7.</b> We work Monday to Friday, 12:00–19:00 (Mexico City); Enterprise also on Saturdays. You can report anything at any time, and it is handled in the next support window. Guaranteed 24/7 coverage is hired separately.</span></div>
+            <div class="not247 reveal" style="border-color:rgba(168,85,247,.45);background:rgba(124,58,237,.10);color:#ddd6fe"><i class="fas fa-file-signature"></i><span data-i18n="pl_readterms"><b>Recommended: read the terms and conditions of each plan and service before hiring.</b> They define scope, slots, response times, payments and cancellation. They are attached to every contract and service order, and you read and accept them in your portal before signing. Want them in advance? <a href="#plan-terms" style="color:#fff;text-decoration:underline">See the summary</a> or ask us for the full PDF.</span></div>
             <div class="grid3" style="align-items:stretch">
                 <div class="card plan reveal">
                     <span class="ptag" data-i18n="pl_e_tag">Keep everything running</span>
@@ -854,6 +925,8 @@
                         <li><i class="fas fa-check"></i><span data-i18n="pl_e_4">Incident handling</span></li>
                         <li><i class="fas fa-check"></i><span data-i18n="pl_e_5">Monthly report</span></li>
                     </ul>
+                    <p class="ppurpose" data-i18n="pl_e_purpose"><b>What it is for</b>Only to <strong>maintain and keep your existing systems running</strong>: fixes, updates, backups and incidents. It is not for building new systems; it only takes small adjustments or medium pieces in its 2 slots.</p>
+                    <dl class="plim"><div><dt data-i18n="lim_proj">Projects at once</dt><dd><div class="slots"><span class="slot" data-i18n="slot_sm">S/M</span><span class="slot" data-i18n="slot_sm">S/M</span></div></dd></div><div><dt data-i18n="lim_sys">Systems covered</dt><dd data-i18n="pl_e_sys">Up to 2</dd></div><div><dt data-i18n="lim_env">Environments</dt><dd data-i18n="env_pq">Production + staging</dd></div><div><dt data-i18n="lim_ct">Authorized contacts</dt><dd>2</dd></div><div><dt data-i18n="lim_hr">Support hours</dt><dd data-i18n="hr_wk">Mon–Fri 12–19 h</dd></div></dl>
                     <p class="pno" data-i18n="pl_e_no">Doesn't include new features, integrations or additional development.</p>
                     <a href="diagnostico/?plan=essential" class="pill pill-ghost"><span data-i18n="plan_choose">Choose plan</span></a>
                 </div>
@@ -875,6 +948,8 @@
                         <li><i class="fas fa-check"></i><span data-i18n="pl_g_4">Platform integrations</span></li>
                         <li><i class="fas fa-check"></i><span data-i18n="pl_g_5">Monthly improvement planning and request tracking</span></li>
                     </ul>
+                    <p class="ppurpose" data-i18n="pl_g_purpose"><b>What it is for</b>To <strong>build and evolve</strong>: new modules, internal applications, automations and integrations, every month, on top of everything in Essential. Room for 1 large project plus 2 small or medium ones in parallel.</p>
+                    <dl class="plim"><div><dt data-i18n="lim_proj">Projects at once</dt><dd><div class="slots"><span class="slot l" data-i18n="slot_l">L</span><span class="slot" data-i18n="slot_sm">S/M</span><span class="slot" data-i18n="slot_sm">S/M</span></div></dd></div><div><dt data-i18n="lim_sys">Systems covered</dt><dd data-i18n="pl_g_sys">Up to 4</dd></div><div><dt data-i18n="lim_env">Environments</dt><dd data-i18n="env_pq">Production + staging</dd></div><div><dt data-i18n="lim_ct">Authorized contacts</dt><dd>3</dd></div><div><dt data-i18n="lim_hr">Support hours</dt><dd data-i18n="hr_wk">Mon–Fri 12–19 h</dd></div></dl>
                     <p class="pno" data-i18n="pl_g_no">Doesn't include full platforms or extraordinary projects.</p>
                     <a href="diagnostico/?plan=growth" class="pill pill-light"><span data-i18n="plan_choose">Choose plan</span> <span class="arr">↗</span></a>
                 </div>
@@ -895,8 +970,58 @@
                         <li><i class="fas fa-check"></i><span data-i18n="pl_x_4">Infrastructure, security and quality oversight</span></li>
                         <li><i class="fas fa-check"></i><span data-i18n="pl_x_5">Developer coordination and technical debt management</span></li>
                     </ul>
+                    <p class="ppurpose" data-i18n="pl_x_purpose"><b>What it is for</b><strong>Direction of bigger projects and larger teams.</strong> We act as your external technology leadership: consulting, architecture and guidance for your own developers or other vendors. Ideal for startups and companies that need a CTO-level partner.</p>
+                    <dl class="plim"><div><dt data-i18n="lim_proj">Projects at once</dt><dd><div class="slots"><span class="slot l" data-i18n="slot_l">L</span><span class="slot l" data-i18n="slot_l">L</span><span class="slot" data-i18n="slot_m">M</span><span class="slot" data-i18n="slot_m">M</span><span class="slot" style="border-style:dashed" data-i18n="slot_or4s">or 4 S</span></div></dd></div><div><dt data-i18n="lim_sys">Systems covered</dt><dd data-i18n="pl_x_sys">Up to 6</dd></div><div><dt data-i18n="lim_env">Environments</dt><dd data-i18n="env_pqd">Production, staging + dev</dd></div><div><dt data-i18n="lim_ct">Authorized contacts</dt><dd>5</dd></div><div><dt data-i18n="lim_hr">Support hours</dt><dd data-i18n="hr_sat">Mon–Sat 12–19 h + priority</dd></div></dl>
                     <p class="pno" data-i18n="pl_x_no">Doesn't include dedicated staff or projects outside the agreed scope.</p>
                     <a href="diagnostico/?plan=enterprise" class="pill pill-ghost"><span data-i18n="plan_choose">Choose plan</span></a>
+                </div>
+            </div>
+
+            <!-- Comparativa (Términos y condiciones v1.0, sección 04) -->
+            <div class="pblock" id="plan-compare">
+                <h3 class="bt" data-i18n="cmp2_t">Compare the plans</h3>
+                <p class="bs" data-i18n="cmp2_s">Exactly what each plan covers, as stated in our Terms and Conditions. Plans are not hour banks: they are measured by scope, response times and delivered projects.</p>
+                <p class="swipe" data-i18n="cmp2_swipe">Swipe to see the three plans →</p>
+                <div class="ptable-wrap reveal">
+                    <table class="ptable">
+                        <thead><tr><th></th><th>Essential</th><th class="pro">Growth</th><th>Enterprise</th></tr></thead>
+                        <tbody>
+                            <tr class="grp"><td colspan="4" data-i18n="cmp_g1">Service</td></tr><tr><td data-i18n="cmp_r1">Bug fixing and incident handling</td><td><i class="fas fa-check y" aria-label="yes"></i></td><td class="pro"><i class="fas fa-check y" aria-label="yes"></i></td><td><i class="fas fa-check y" aria-label="yes"></i></td></tr><tr><td data-i18n="cmp_r2">Preventive maintenance, technical updates and security patches</td><td><i class="fas fa-check y" aria-label="yes"></i></td><td class="pro"><i class="fas fa-check y" aria-label="yes"></i></td><td><i class="fas fa-check y" aria-label="yes"></i></td></tr><tr><td data-i18n="cmp_r3">Performance review and backup checks</td><td><i class="fas fa-check y" aria-label="yes"></i></td><td class="pro"><i class="fas fa-check y" aria-label="yes"></i></td><td><i class="fas fa-check y" aria-label="yes"></i></td></tr><tr><td data-i18n="cmp_r4">Monthly report and planning session</td><td><i class="fas fa-check y" aria-label="yes"></i></td><td class="pro"><i class="fas fa-check y" aria-label="yes"></i></td><td><i class="fas fa-check y" aria-label="yes"></i></td></tr><tr><td data-i18n="cmp_r5">New modules, improvements, automation and integrations</td><td><span class="n">—</span></td><td class="pro"><i class="fas fa-check y" aria-label="yes"></i></td><td><i class="fas fa-check y" aria-label="yes"></i></td></tr><tr><td data-i18n="cmp_r6">Technical direction: architecture, tech debt, security, scalability, infrastructure</td><td><span class="n">—</span></td><td class="pro"><span class="n">—</span></td><td><i class="fas fa-check y" aria-label="yes"></i></td></tr><tr><td data-i18n="cmp_r7">Coordinating your other developers or vendors</td><td><span class="n">—</span></td><td class="pro"><span class="n">—</span></td><td><i class="fas fa-check y" aria-label="yes"></i></td></tr><tr class="grp"><td colspan="4" data-i18n="cmp_g2">Limits</td></tr><tr><td data-i18n="cmp_r8">Projects in development at the same time</td><td><span data-i18n="cmp_v8e">2 small or medium</span></td><td class="pro"><span data-i18n="cmp_v8g">1 large + 2 small or medium</span></td><td><span data-i18n="cmp_v8x">2 large + 2 medium (or 4 small)</span></td></tr><tr><td data-i18n="cmp_r9">Systems covered</td><td><span data-i18n="pl_e_sys">Up to 2</span></td><td class="pro"><span data-i18n="pl_g_sys">Up to 4</span></td><td><span data-i18n="pl_x_sys">Up to 6</span></td></tr><tr><td data-i18n="cmp_r10">Environments per system</td><td><span data-i18n="env_pq">Production + staging</span></td><td class="pro"><span data-i18n="env_pq">Production + staging</span></td><td><span data-i18n="env_pqd">Production, staging + dev</span></td></tr><tr><td data-i18n="cmp_r11">Authorized contacts</td><td>2</td><td class="pro">3</td><td>5</td></tr><tr class="grp"><td colspan="4" data-i18n="cmp_g3">Support</td></tr><tr><td data-i18n="cmp_r12">Support hours (not 24/7)</td><td><span data-i18n="hr_wk">Mon–Fri 12–19 h</span></td><td class="pro"><span data-i18n="hr_wk">Mon–Fri 12–19 h</span></td><td><span data-i18n="cmp_v12x">Mon–Sat 12–19 h</span></td></tr><tr><td data-i18n="cmp_r13">Priority in the queue</td><td><span class="n">—</span></td><td class="pro"><span class="n">—</span></td><td><i class="fas fa-check y" aria-label="yes"></i></td></tr><tr class="grp"><td colspan="4" data-i18n="cmp_g4">Price (MXN, VAT incl.)</td></tr><tr><td data-i18n="cmp_r14">Frozen price · 6 months</td><td>20,000</td><td class="pro">43,000</td><td>61,000</td></tr><tr><td data-i18n="cmp_r15">Month to month · 3-month minimum</td><td>23,500</td><td class="pro">50,500</td><td>72,000</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="pnote" data-i18n="cmp2_n">Terms and Conditions v1.0, section 04. Prices valid December 2026 – January 2027. Infrastructure, licenses and third-party services are paid by the client.</p>
+            </div>
+
+            <!-- Cupos: cuántos proyectos se administran a la par -->
+            <div class="pblock" id="plan-projects">
+                <h3 class="bt" data-i18n="pp_t">How many projects at the same time</h3>
+                <p class="bs" data-i18n="pp_s">Each plan has <b>project slots</b>. A slot holds one project in development, from the moment you approve its spec sheet until its final acceptance. Maintenance and incidents never use a slot. Unused slots don’t accumulate or lower the fee; whatever doesn’t fit waits its turn or is hired as an extra service.</p>
+                <div class="grid3 reveal">
+                    <div class="card"><div class="ptag" style="font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--lav)">Essential</div><div class="slots" style="justify-content:flex-start;margin:12px 0"><span class="slot" data-i18n="slot_sm">S/M</span><span class="slot" data-i18n="slot_sm">S/M</span></div><p style="margin:0;font-size:13.5px;color:#c9c8d2;line-height:1.55" data-i18n="pp_e">Two small or medium projects at once. Large projects are quoted separately.</p></div>
+                    <div class="card"><div class="ptag" style="font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--lav)">Growth</div><div class="slots" style="justify-content:flex-start;margin:12px 0"><span class="slot l" data-i18n="slot_l">L</span><span class="slot" data-i18n="slot_sm">S/M</span><span class="slot" data-i18n="slot_sm">S/M</span></div><p style="margin:0;font-size:13.5px;color:#c9c8d2;line-height:1.55" data-i18n="pp_g">One large project plus two small or medium ones at once. A second large project waits or is quoted separately.</p></div>
+                    <div class="card"><div class="ptag" style="font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--lav)">Enterprise</div><div class="slots" style="justify-content:flex-start;margin:12px 0"><span class="slot l" data-i18n="slot_l">L</span><span class="slot l" data-i18n="slot_l">L</span><span class="slot" data-i18n="slot_m">M</span><span class="slot" data-i18n="slot_m">M</span></div><p style="margin:0;font-size:13.5px;color:#c9c8d2;line-height:1.55" data-i18n="pp_x">Two large projects plus two medium ones (or four small ones) at once. A medium slot equals two small ones.</p></div>
+                </div>
+                <p class="pnote" data-i18n="pp_legend">S = small · M = medium · L = large. Sizes are defined in the next table.</p>
+            </div>
+
+            <!-- Tamaño de cada proyecto -->
+            <div class="pblock" id="plan-sizes">
+                <h3 class="bt" data-i18n="sz_t">Size of each project</h3>
+                <p class="bs" data-i18n="sz_s">This is how we decide whether a project is small, medium or large, and therefore which slot it uses.</p>
+                <div class="sizes reveal"><div class="card size"><h4 data-i18n="sz_s_n">Small</h4><p class="what" data-i18n="sz_s_w">An adjustment or a bounded piece on something that already exists.</p><dl><div><dt data-i18n="sz_c1">Estimated time</dt><dd data-i18n="sz_s_v0">Up to 2 weeks</dd></div><div><dt data-i18n="sz_c2">New screens</dt><dd data-i18n="sz_s_v1">Up to 3</dd></div><div><dt data-i18n="sz_c3">Integrations</dt><dd data-i18n="sz_s_v2">Up to 1, already documented</dd></div><div><dt data-i18n="sz_c4">User roles</dt><dd data-i18n="sz_s_v3">1</dd></div><div><dt data-i18n="sz_c5">AI</dt><dd data-i18n="sz_s_v4">None, or a simple model call</dd></div><div><dt data-i18n="sz_c6">Delivery stages</dt><dd data-i18n="sz_s_v5">1</dd></div></dl><p class="ex"><b data-i18n="sz_ex">Examples:</b> <span data-i18n="sz_s_ex">New report, form, email or WhatsApp alert, automating one task, one-page landing.</span></p></div><div class="card size"><h4 data-i18n="sz_m_n">Medium</h4><p class="what" data-i18n="sz_m_w">A complete new module or feature.</p><dl><div><dt data-i18n="sz_c1">Estimated time</dt><dd data-i18n="sz_m_v0">2 to 6 weeks</dd></div><div><dt data-i18n="sz_c2">New screens</dt><dd data-i18n="sz_m_v1">Up to 8 or 1 module</dd></div><div><dt data-i18n="sz_c3">Integrations</dt><dd data-i18n="sz_m_v2">Up to 2</dd></div><div><dt data-i18n="sz_c4">User roles</dt><dd data-i18n="sz_m_v3">Up to 3</dd></div><div><dt data-i18n="sz_c5">AI</dt><dd data-i18n="sz_m_v4">A chatbot, or extracting data from one document type</dd></div><div><dt data-i18n="sz_c6">Delivery stages</dt><dd data-i18n="sz_m_v5">2 or 3</dd></div></dl><p class="ex"><b data-i18n="sz_ex">Examples:</b> <span data-i18n="sz_m_ex">Invoicing or inventory module, KPI dashboard, business chatbot, API with a system, multi-page site.</span></p></div><div class="card size"><h4 data-i18n="sz_l_n">Large</h4><p class="what" data-i18n="sz_l_w">A new system or product, or a change that touches a whole system.</p><dl><div><dt data-i18n="sz_c1">Estimated time</dt><dd data-i18n="sz_l_v0">6 to 12 weeks</dd></div><div><dt data-i18n="sz_c2">New screens</dt><dd data-i18n="sz_l_v1">Up to 20 or 3 modules</dd></div><div><dt data-i18n="sz_c3">Integrations</dt><dd data-i18n="sz_l_v2">Up to 4</dd></div><div><dt data-i18n="sz_c4">User roles</dt><dd data-i18n="sz_l_v3">Up to 6</dd></div><div><dt data-i18n="sz_c5">AI</dt><dd data-i18n="sz_l_v4">Agents, search over company documents or several document types</dd></div><div><dt data-i18n="sz_c6">Delivery stages</dt><dd data-i18n="sz_l_v5">3 to 5</dd></div></dl><p class="ex"><b data-i18n="sz_ex">Examples:</b> <span data-i18n="sz_l_ex">New admin system, customer portal, simple mobile app, MVP, full migration of a system.</span></p></div></div>
+                <ul class="rules reveal"><li><i class="fas fa-circle"></i><span data-i18n="sz_r1">A project is the smallest size whose criteria it <b>all</b> meets. If it exceeds one, it moves up; beyond Large it is quoted separately.</span></li><li><i class="fas fa-circle"></i><span data-i18n="sz_r2">We propose the size in the project sheet and you approve it with the sheet.</span></li><li><i class="fas fa-circle"></i><span data-i18n="sz_r3">A project isn’t split into parts to fit smaller slots, except stages that work on their own and that we accept in writing.</span></li><li><i class="fas fa-circle"></i><span data-i18n="sz_r4">If it grows during development it is reclassified: it moves to a free slot of the new size, or the extra waits or is quoted.</span></li></ul>
+            </div>
+
+            <!-- Condiciones clave (resumen de los Términos y condiciones) -->
+            <div class="pblock" id="plan-terms">
+                <h3 class="bt" data-i18n="cd_t">Key conditions</h3>
+                <p class="bs" data-i18n="cd_s">A plain summary of our Terms and Conditions v1.0. The full terms are attached to every contract, and you read and accept them in your portal before signing.</p>
+                <div class="conds reveal">
+                    <div class="card"><h4><i class="fas fa-clock"></i><span data-i18n="cd_h_t">Support hours and response times</span></h4><div class="resp"><div><b>2 h</b><span data-i18n="rs_c">Critical</span></div><div><b>4 h</b><span data-i18n="rs_h">High</span></div><div><b>8 h</b><span data-i18n="rs_m">Medium</span></div><div><b>24 h</b><span data-i18n="rs_l">Low</span></div></div><ul><li><span data-i18n="cd_h1">Monday to Friday, 12:00–19:00 (Mexico City); Enterprise also Saturdays. <b>Not 24/7.</b></span></li><li><span data-i18n="cd_h2">These are times to <b>start</b> working on it, within support hours, not resolution times.</span></li><li><span data-i18n="cd_h3">Anything reported after hours is handled in the next window; guaranteed 24/7 support is hired separately.</span></li></ul></div>
+                    <div class="card"><h4><i class="fas fa-calendar-check"></i><span data-i18n="cd_m_t">Two ways to hire a plan</span></h4><ul><li><span data-i18n="cd_m1"><b>Frozen price:</b> 6 fixed months at the same fee. It renews on its own for another 6 at the same price unless either side gives 2 weeks’ notice. Leaving early: 1.5 monthly fees or the remaining months, whichever is less.</span></li><li><span data-i18n="cd_m2"><b>Month to month:</b> 3-month minimum at the list price. After that it keeps going on its own and you cancel with 2 weeks’ notice before the next month, by WhatsApp and email.</span></li><li><span data-i18n="cd_m3">You pay monthly in both. You can move up a plan whenever you want; moving down is only possible month to month, after the minimum.</span></li></ul></div>
+                    <div class="card"><h4><i class="fas fa-people-group"></i><span data-i18n="cd_w_t">How we work</span></h4><ul><li><span data-i18n="cd_w1"><b>Results, not hours:</b> plans are not hour banks; hours aren’t counted, accumulated or claimed.</span></li><li><span data-i18n="cd_w2">A team, not an employee: 100% remote, no dedicated or full-time staff.</span></li><li><span data-i18n="cd_w3">Only your authorized contacts can make requests, and priorities and approvals go in writing.</span></li><li><span data-i18n="cd_w4">Your code is yours once paid; when the contract ends we hand over code, credentials and documentation.</span></li></ul></div>
+                    <div class="card"><h4><i class="fas fa-ban"></i><span data-i18n="cd_n_t">What no plan includes</span></h4><ul><li><span data-i18n="cd_n1">End-user help desk, staff training or daily operation (data entry, manual reports).</span></li><li><span data-i18n="cd_n2">Office IT support: computers, phones, printers, networks or users’ email accounts.</span></li><li><span data-i18n="cd_n3">Full migrations to another technology or provider: they are handled as a project (slot) or quoted.</span></li><li><span data-i18n="cd_n4">Infrastructure, licenses and third-party services, which the client pays.</span></li></ul></div>
                 </div>
             </div>
             <p class="mono reveal" style="text-align:center;font-size:11px;color:#8d8c98;margin:28px auto 0;line-height:1.7;max-width:980px" data-i18n="plans_note">Prices in MXN with VAT included, paid monthly in advance. Frozen price: 6-month term, renew at the same price; ending early costs 1.5 monthly payments or the remaining months, whichever is less. Month to month: 3-month minimum at the current list price. Infrastructure, licenses and third-party services not included. Your code is yours.</p>
@@ -932,12 +1057,14 @@
                 <p class="sub" data-i18n="faq_sub">Doubts resolved before the first call.</p>
             </div>
             <div style="display:grid;gap:10px" class="reveal">
-                <details class="card"><summary><span data-i18n="faq_q1">Can I cancel?</span><i class="fas fa-plus"></i></summary><p data-i18n="faq_a1">Yes. Month to month has a 3-month minimum, then 30 days' notice. With the frozen price (6 months), leaving early costs 1.5 monthly payments or the remaining months, whichever is less — never more.</p></details>
+                <details class="card"><summary><span data-i18n="faq_q1">Can I cancel?</span><i class="fas fa-plus"></i></summary><p data-i18n="faq_a1">Yes. Month to month has a 3-month minimum; after that you cancel with 2 weeks' notice before the next month, by WhatsApp and email. With the frozen price (6 months), leaving early costs 1.5 monthly payments or the remaining months, whichever is less — never more.</p></details>
                 <details class="card"><summary><span data-i18n="faq_q2">Who owns the code?</span><i class="fas fa-plus"></i></summary><p data-i18n="faq_a2">You do. Code and deliverables are transferred to the client. We don't create dependency — if another team takes over tomorrow, they can.</p></details>
-                <details class="card"><summary><span data-i18n="faq_q3">What if a bug is introduced — who pays?</span><i class="fas fa-plus"></i></summary><p data-i18n="faq_a3">If it's 100% on us (unauthorized changes, something we broke), we fix it at no cost. If the change was approved by you and the bug is reported after 15 days, it's handled as normal hours from your plan.</p></details>
+                <details class="card"><summary><span data-i18n="faq_q3">What if a bug is introduced — who pays?</span><i class="fas fa-plus"></i></summary><p data-i18n="faq_a3">If it's 100% on us (unauthorized changes, something we broke), we fix it at no cost. If the change was approved by you and the bug is reported after 15 days, it's handled as a normal request within your plan.</p></details>
                 <details class="card"><summary><span data-i18n="faq_q4">What's not included?</span><i class="fas fa-plus"></i></summary><p data-i18n="faq_a4">Infrastructure, licenses and third-party services, and projects outside your plan's scope — those are quoted separately.</p></details>
                 <details class="card"><summary><span data-i18n="faq_q5">Can you work with my existing tech team?</span><i class="fas fa-plus"></i></summary><p data-i18n="faq_a5">Absolutely. We join your repos, processes and tools. We work as an extension of your team, not as a separate island.</p></details>
-                <details class="card"><summary><span data-i18n="faq_q6">How do I know what was done each month?</span><i class="fas fa-plus"></i></summary><p data-i18n="faq_a6">You get a monthly report with hours used, tasks executed and progress. You can also check it anytime in your cometax.click account.</p></details>
+                <details class="card"><summary><span data-i18n="faq_q6">How do I know what was done each month?</span><i class="fas fa-plus"></i></summary><p data-i18n="faq_a6">You get a monthly report with what was done and how each project is going, plus a planning session to agree on priorities. You can also check it anytime in your cometax.click account.</p></details>
+                <details class="card"><summary><span data-i18n="faq_q7">How many projects can you run at the same time?</span><i class="fas fa-plus"></i></summary><p data-i18n="faq_a7">It depends on your plan: Essential, 2 small or medium; Growth, 1 large plus 2 small or medium; Enterprise, 2 large plus 2 medium (or 4 small). Maintenance and incidents never use a slot. <a href="#plan-projects" style="color:var(--lav);text-decoration:underline">See how slots work</a>.</p></details>
+                <details class="card"><summary><span data-i18n="faq_q8">Is support 24/7?</span><i class="fas fa-plus"></i></summary><p data-i18n="faq_a8">No. We work Monday to Friday, 12:00–19:00 (Mexico City), and Enterprise also on Saturdays. You can report at any time; critical incidents start within 2 hours of the support window. Guaranteed 24/7 coverage is hired separately.</p></details>
             </div>
             <div class="card guarantee reveal">
                 <i class="fas fa-lock"></i>
@@ -1058,7 +1185,7 @@
         </div>
         <div class="copy">
             <span>© 2026 COMETAX · cometax.click</span>
-            <span><a href="#" data-i18n="privacy">Privacy Policy</a> · <a href="#" data-i18n="terms">Terms of Service</a></span>
+            <span><a href="https://cometax.click/panel/aviso-de-privacidad" data-i18n="privacy">Privacy Policy</a> · <a href="#plan-terms" data-i18n="terms">Terms of Service</a></span>
         </div>
     </div>
 </footer>
@@ -1074,6 +1201,136 @@
     // ================= 1. I18N (mismo esquema que la landing actual) =================
     const translations = {
             "en": {
+                    "cmp2_swipe": "Swipe to see the three plans \u2192",
+                    "nav_compare": "Compare",
+                    "nav_terms": "Conditions",
+                    "ps_plans": "Plans",
+                    "ps_cmp": "Compare",
+                    "ps_proj": "Projects at once",
+                    "ps_sizes": "Project sizes",
+                    "ps_terms": "Conditions",
+                    "pl_not247": "<b>Support is not 24/7.</b> We work Monday to Friday, 12:00–19:00 (Mexico City); Enterprise also on Saturdays. You can report anything at any time, and it is handled in the next support window. Guaranteed 24/7 coverage is hired separately.",
+                    "pl_readterms": "<b>Recommended: read the terms and conditions of each plan and service before hiring.</b> They define scope, slots, response times, payments and cancellation. They are attached to every contract and service order, and you read and accept them in your portal before signing. Want them in advance? <a href=\"#plan-terms\" style=\"color:#fff;text-decoration:underline\">See the summary</a> or ask us for the full PDF.",
+                    "lim_proj": "Projects at once",
+                    "lim_sys": "Systems covered",
+                    "lim_env": "Environments",
+                    "lim_ct": "Authorized contacts",
+                    "lim_hr": "Support hours",
+                    "pl_for_label": "What it is for",
+                    "env_pq": "Production + staging",
+                    "env_pqd": "Production, staging + dev",
+                    "hr_wk": "Mon–Fri 12–19 h",
+                    "hr_sat": "Mon–Sat 12–19 h + priority",
+                    "slot_sm": "S/M",
+                    "slot_l": "L",
+                    "slot_m": "M",
+                    "slot_or4s": "or 4 S",
+                    "pl_e_purpose": "<b>What it is for</b>Only to <strong>maintain and keep your existing systems running</strong>: fixes, updates, backups and incidents. It is not for building new systems; it only takes small adjustments or medium pieces in its 2 slots.",
+                    "pl_e_sys": "Up to 2",
+                    "pl_g_purpose": "<b>What it is for</b>To <strong>build and evolve</strong>: new modules, internal applications, automations and integrations, every month, on top of everything in Essential. Room for 1 large project plus 2 small or medium ones in parallel.",
+                    "pl_g_sys": "Up to 4",
+                    "pl_x_purpose": "<b>What it is for</b><strong>Direction of bigger projects and larger teams.</strong> We act as your external technology leadership: consulting, architecture and guidance for your own developers or other vendors. Ideal for startups and companies that need a CTO-level partner.",
+                    "pl_x_sys": "Up to 6",
+                    "cmp_g1": "Service",
+                    "cmp_r1": "Bug fixing and incident handling",
+                    "cmp_r2": "Preventive maintenance, technical updates and security patches",
+                    "cmp_r3": "Performance review and backup checks",
+                    "cmp_r4": "Monthly report and planning session",
+                    "cmp_r5": "New modules, improvements, automation and integrations",
+                    "cmp_r6": "Technical direction: architecture, tech debt, security, scalability, infrastructure",
+                    "cmp_r7": "Coordinating your other developers or vendors",
+                    "cmp_g2": "Limits",
+                    "cmp_v8e": "2 small or medium",
+                    "cmp_v8g": "1 large + 2 small or medium",
+                    "cmp_v8x": "2 large + 2 medium (or 4 small)",
+                    "cmp_r8": "Projects in development at the same time",
+                    "cmp_r9": "Systems covered",
+                    "cmp_r10": "Environments per system",
+                    "cmp_r11": "Authorized contacts",
+                    "cmp_g3": "Support",
+                    "cmp_v12x": "Mon–Sat 12–19 h",
+                    "cmp_r12": "Support hours (not 24/7)",
+                    "cmp_r13": "Priority in the queue",
+                    "cmp_g4": "Price (MXN, VAT incl.)",
+                    "cmp_r14": "Frozen price · 6 months",
+                    "cmp_r15": "Month to month · 3-month minimum",
+                    "cmp2_t": "Compare the plans",
+                    "cmp2_s": "Exactly what each plan covers, as stated in our Terms and Conditions. Plans are not hour banks: they are measured by scope, response times and delivered projects.",
+                    "cmp2_n": "Terms and Conditions v1.0, section 04. Prices valid December 2026 – January 2027. Infrastructure, licenses and third-party services are paid by the client.",
+                    "pp_t": "How many projects at the same time",
+                    "pp_s": "Each plan has <b>project slots</b>. A slot holds one project in development, from the moment you approve its spec sheet until its final acceptance. Maintenance and incidents never use a slot. Unused slots don’t accumulate or lower the fee; whatever doesn’t fit waits its turn or is hired as an extra service.",
+                    "pp_e": "Two small or medium projects at once. Large projects are quoted separately.",
+                    "pp_g": "One large project plus two small or medium ones at once. A second large project waits or is quoted separately.",
+                    "pp_x": "Two large projects plus two medium ones (or four small ones) at once. A medium slot equals two small ones.",
+                    "pp_legend": "S = small · M = medium · L = large. Sizes are defined in the next table.",
+                    "sz_c1": "Estimated time",
+                    "sz_c2": "New screens",
+                    "sz_c3": "Integrations",
+                    "sz_c4": "User roles",
+                    "sz_c5": "AI",
+                    "sz_c6": "Delivery stages",
+                    "sz_ex": "Examples:",
+                    "sz_s_v0": "Up to 2 weeks",
+                    "sz_s_v1": "Up to 3",
+                    "sz_s_v2": "Up to 1, already documented",
+                    "sz_s_v3": "1",
+                    "sz_s_v4": "None, or a simple model call",
+                    "sz_s_v5": "1",
+                    "sz_s_n": "Small",
+                    "sz_s_w": "An adjustment or a bounded piece on something that already exists.",
+                    "sz_s_ex": "New report, form, email or WhatsApp alert, automating one task, one-page landing.",
+                    "sz_m_v0": "2 to 6 weeks",
+                    "sz_m_v1": "Up to 8 or 1 module",
+                    "sz_m_v2": "Up to 2",
+                    "sz_m_v3": "Up to 3",
+                    "sz_m_v4": "A chatbot, or extracting data from one document type",
+                    "sz_m_v5": "2 or 3",
+                    "sz_m_n": "Medium",
+                    "sz_m_w": "A complete new module or feature.",
+                    "sz_m_ex": "Invoicing or inventory module, KPI dashboard, business chatbot, API with a system, multi-page site.",
+                    "sz_l_v0": "6 to 12 weeks",
+                    "sz_l_v1": "Up to 20 or 3 modules",
+                    "sz_l_v2": "Up to 4",
+                    "sz_l_v3": "Up to 6",
+                    "sz_l_v4": "Agents, search over company documents or several document types",
+                    "sz_l_v5": "3 to 5",
+                    "sz_l_n": "Large",
+                    "sz_l_w": "A new system or product, or a change that touches a whole system.",
+                    "sz_l_ex": "New admin system, customer portal, simple mobile app, MVP, full migration of a system.",
+                    "sz_r1": "A project is the smallest size whose criteria it <b>all</b> meets. If it exceeds one, it moves up; beyond Large it is quoted separately.",
+                    "sz_r2": "We propose the size in the project sheet and you approve it with the sheet.",
+                    "sz_r3": "A project isn’t split into parts to fit smaller slots, except stages that work on their own and that we accept in writing.",
+                    "sz_r4": "If it grows during development it is reclassified: it moves to a free slot of the new size, or the extra waits or is quoted.",
+                    "sz_t": "Size of each project",
+                    "sz_s": "This is how we decide whether a project is small, medium or large, and therefore which slot it uses.",
+                    "rs_c": "Critical",
+                    "rs_h": "High",
+                    "rs_m": "Medium",
+                    "rs_l": "Low",
+                    "cd_t": "Key conditions",
+                    "cd_s": "A plain summary of our Terms and Conditions v1.0. The full terms are attached to every contract, and you read and accept them in your portal before signing.",
+                    "cd_h1": "Monday to Friday, 12:00–19:00 (Mexico City); Enterprise also Saturdays. <b>Not 24/7.</b>",
+                    "cd_h2": "These are times to <b>start</b> working on it, within support hours, not resolution times.",
+                    "cd_h3": "Anything reported after hours is handled in the next window; guaranteed 24/7 support is hired separately.",
+                    "cd_h_t": "Support hours and response times",
+                    "cd_m1": "<b>Frozen price:</b> 6 fixed months at the same fee. It renews on its own for another 6 at the same price unless either side gives 2 weeks’ notice. Leaving early: 1.5 monthly fees or the remaining months, whichever is less.",
+                    "cd_m2": "<b>Month to month:</b> 3-month minimum at the list price. After that it keeps going on its own and you cancel with 2 weeks’ notice before the next month, by WhatsApp and email.",
+                    "cd_m3": "You pay monthly in both. You can move up a plan whenever you want; moving down is only possible month to month, after the minimum.",
+                    "cd_m_t": "Two ways to hire a plan",
+                    "cd_w1": "<b>Results, not hours:</b> plans are not hour banks; hours aren’t counted, accumulated or claimed.",
+                    "cd_w2": "A team, not an employee: 100% remote, no dedicated or full-time staff.",
+                    "cd_w3": "Only your authorized contacts can make requests, and priorities and approvals go in writing.",
+                    "cd_w4": "Your code is yours once paid; when the contract ends we hand over code, credentials and documentation.",
+                    "cd_w_t": "How we work",
+                    "cd_n1": "End-user help desk, staff training or daily operation (data entry, manual reports).",
+                    "cd_n2": "Office IT support: computers, phones, printers, networks or users’ email accounts.",
+                    "cd_n3": "Full migrations to another technology or provider: they are handled as a project (slot) or quoted.",
+                    "cd_n4": "Infrastructure, licenses and third-party services, which the client pays.",
+                    "cd_n_t": "What no plan includes",
+                    "faq_q7": "How many projects can you run at the same time?",
+                    "faq_a7": "It depends on your plan: Essential, 2 small or medium; Growth, 1 large plus 2 small or medium; Enterprise, 2 large plus 2 medium (or 4 small). Maintenance and incidents never use a slot. <a href=\"#plan-projects\" style=\"color:var(--lav);text-decoration:underline\">See how slots work</a>.",
+                    "faq_q8": "Is support 24/7?",
+                    "faq_a8": "No. We work Monday to Friday, 12:00–19:00 (Mexico City), and Enterprise also on Saturdays. You can report at any time; critical incidents start within 2 hours of the support window. Guaranteed 24/7 coverage is hired separately.",
                     "nav_services": "Services",
                     "nav_products": "Products",
                     "nav_cases": "Work",
@@ -1222,17 +1479,17 @@
                     "faq_title": "FAQ",
                     "faq_sub": "Doubts resolved before the first call.",
                     "faq_q1": "Can I cancel?",
-                    "faq_a1": "Yes. Month to month has a 3-month minimum, then 30 days' notice. With the frozen price (6 months), leaving early costs 1.5 monthly payments or the remaining months, whichever is less — never more.",
+                    "faq_a1": "Yes. Month to month has a 3-month minimum; after that you cancel with 2 weeks' notice before the next month, by WhatsApp and email. With the frozen price (6 months), leaving early costs 1.5 monthly payments or the remaining months, whichever is less — never more.",
                     "faq_q2": "Who owns the code?",
                     "faq_a2": "You do. Code and deliverables are transferred to the client. We don't create dependency — if another team takes over tomorrow, they can.",
                     "faq_q3": "What if a bug is introduced — who pays?",
-                    "faq_a3": "If it's 100% on us (unauthorized changes, something we broke), we fix it at no cost. If the change was approved by you and the bug is reported after 15 days, it's handled as normal hours from your plan.",
+                    "faq_a3": "If it's 100% on us (unauthorized changes, something we broke), we fix it at no cost. If the change was approved by you and the bug is reported after 15 days, it's handled as a normal request within your plan.",
                     "faq_q4": "What's not included?",
                     "faq_a4": "Infrastructure, licenses and third-party services, and projects outside your plan's scope — those are quoted separately.",
                     "faq_q5": "Can you work with my existing tech team?",
                     "faq_a5": "Absolutely. We join your repos, processes and tools. We work as an extension of your team, not as a separate island.",
                     "faq_q6": "How do I know what was done each month?",
-                    "faq_a6": "You get a monthly report with hours used, tasks executed and progress. You can also check it anytime in your cometax.click account.",
+                    "faq_a6": "You get a monthly report with what was done and how each project is going, plus a planning session to agree on priorities. You can also check it anytime in your cometax.click account.",
                     "guarantee_t": "Freeze your price for 6 months",
                     "guarantee_d": "List prices are updated every semester for exchange rate, tooling costs and inflation. With the 6-month contract your monthly fee stays fixed for the whole term, and if you renew you keep that same price for another 6 months.",
                     "lead_title": "CORE LEADERSHIP",
@@ -1281,6 +1538,136 @@
                     "nav_portfolio": "Portfolio"
             },
             "es": {
+                    "cmp2_swipe": "Desliza para ver los tres planes →",
+                    "nav_compare": "Comparar",
+                    "nav_terms": "Condiciones",
+                    "ps_plans": "Planes",
+                    "ps_cmp": "Comparar",
+                    "ps_proj": "Proyectos a la par",
+                    "ps_sizes": "Tamaños de proyecto",
+                    "ps_terms": "Condiciones",
+                    "pl_not247": "<b>El soporte no es 24/7.</b> Atendemos de lunes a viernes, de 12:00 a 19:00 (hora de la Ciudad de México); Enterprise también los sábados. Puedes reportar a cualquier hora y se atiende en el siguiente horario. La atención garantizada 24/7 se contrata aparte.",
+                    "pl_readterms": "<b>Recomendado: lee los términos y condiciones de cada plan y servicio antes de contratar.</b> Ahí está el alcance, los cupos, los tiempos de atención, los pagos y la cancelación. Van anexos a cada contrato y orden de servicio, y los lees y aceptas en tu portal antes de firmar. ¿Los quieres antes? <a href=\"#plan-terms\" style=\"color:#fff;text-decoration:underline\">Ve el resumen</a> o pídenos el PDF completo.",
+                    "lim_proj": "Proyectos a la par",
+                    "lim_sys": "Sistemas cubiertos",
+                    "lim_env": "Entornos",
+                    "lim_ct": "Contactos autorizados",
+                    "lim_hr": "Horario de atención",
+                    "pl_for_label": "Para qué es",
+                    "env_pq": "Producción y pruebas",
+                    "env_pqd": "Producción, pruebas y desarrollo",
+                    "hr_wk": "Lun–Vie 12–19 h",
+                    "hr_sat": "Lun–Sáb 12–19 h + prioridad",
+                    "slot_sm": "C/M",
+                    "slot_l": "G",
+                    "slot_m": "M",
+                    "slot_or4s": "o 4 C",
+                    "pl_e_purpose": "<b>Para qué es</b>Únicamente para <strong>mantener y que sigan funcionando tus sistemas actuales</strong>: correcciones, actualizaciones, respaldos e incidencias. No es para crear sistemas nuevos; solo admite ajustes chicos o piezas medianas en sus 2 cupos.",
+                    "pl_e_sys": "Hasta 2",
+                    "pl_g_purpose": "<b>Para qué es</b>Para <strong>crear y hacer crecer</strong>: módulos nuevos, aplicaciones internas, automatizaciones e integraciones cada mes, además de todo lo de Essential. Caben 1 proyecto grande y 2 chicos o medianos a la par.",
+                    "pl_g_sys": "Hasta 4",
+                    "pl_x_purpose": "<b>Para qué es</b><strong>Dirección de proyectos más grandes y con equipos grandes.</strong> Somos tu dirección de tecnología externa: consultoría, arquitectura y guía para tus propios desarrolladores u otros proveedores. Ideal para startups y empresas que necesitan a alguien al nivel de un CTO.",
+                    "pl_x_sys": "Hasta 6",
+                    "cmp_g1": "Servicio",
+                    "cmp_r1": "Corrección de errores y atención de incidencias",
+                    "cmp_r2": "Mantenimiento preventivo, actualizaciones técnicas y parches de seguridad",
+                    "cmp_r3": "Revisión de rendimiento y verificación de respaldos",
+                    "cmp_r4": "Reporte mensual y sesión de planeación",
+                    "cmp_r5": "Módulos nuevos, mejoras, automatización e integraciones",
+                    "cmp_r6": "Dirección técnica: arquitectura, deuda técnica, seguridad, escalabilidad e infraestructura",
+                    "cmp_r7": "Coordinación técnica de tus otros desarrolladores o proveedores",
+                    "cmp_g2": "Límites",
+                    "cmp_v8e": "2 chicos o medianos",
+                    "cmp_v8g": "1 grande + 2 chicos o medianos",
+                    "cmp_v8x": "2 grandes + 2 medianos (o 4 chicos)",
+                    "cmp_r8": "Proyectos en desarrollo a la vez",
+                    "cmp_r9": "Sistemas cubiertos",
+                    "cmp_r10": "Entornos por sistema",
+                    "cmp_r11": "Contactos autorizados",
+                    "cmp_g3": "Atención",
+                    "cmp_v12x": "Lun–Sáb 12–19 h",
+                    "cmp_r12": "Horario de atención (no es 24/7)",
+                    "cmp_r13": "Prioridad en la fila de espera",
+                    "cmp_g4": "Precio (MXN, IVA incluido)",
+                    "cmp_r14": "Precio congelado · 6 meses",
+                    "cmp_r15": "Mes a mes · mínimo 3 meses",
+                    "cmp2_t": "Compara los planes",
+                    "cmp2_s": "Exactamente lo que cubre cada plan, tal como dicen nuestros Términos y condiciones. Los planes no son bolsas de horas: se miden por su alcance, los tiempos de atención y los proyectos entregados.",
+                    "cmp2_n": "Términos y condiciones v1.0, sección 04. Precios vigentes de diciembre 2026 a enero 2027. La infraestructura, las licencias y los servicios de terceros los paga el cliente.",
+                    "pp_t": "Cuántos proyectos a la par",
+                    "pp_s": "Cada plan tiene <b>cupos de proyectos</b>. Un cupo permite tener un proyecto en desarrollo, desde que apruebas su ficha hasta su aceptación final. El mantenimiento y las incidencias nunca ocupan cupo. Los cupos no usados no se acumulan ni bajan la mensualidad; lo que no cabe espera su turno o se contrata como servicio extra.",
+                    "pp_e": "Dos proyectos chicos o medianos a la vez. Los grandes se cotizan aparte.",
+                    "pp_g": "Un proyecto grande más dos chicos o medianos a la vez. Un segundo grande espera su turno o se cotiza aparte.",
+                    "pp_x": "Dos proyectos grandes más dos medianos (o cuatro chicos) a la vez. Un cupo mediano equivale a dos chicos.",
+                    "pp_legend": "C = chico · M = mediano · G = grande. Los tamaños se definen en la tabla siguiente.",
+                    "sz_c1": "Duración estimada",
+                    "sz_c2": "Pantallas nuevas",
+                    "sz_c3": "Integraciones",
+                    "sz_c4": "Roles de usuario",
+                    "sz_c5": "Inteligencia artificial",
+                    "sz_c6": "Etapas de entrega",
+                    "sz_ex": "Ejemplos:",
+                    "sz_s_v0": "Hasta 2 semanas",
+                    "sz_s_v1": "Hasta 3",
+                    "sz_s_v2": "Hasta 1, ya documentada",
+                    "sz_s_v3": "1",
+                    "sz_s_v4": "Ninguna, o una consulta simple a un modelo",
+                    "sz_s_v5": "1",
+                    "sz_s_n": "Chico",
+                    "sz_s_w": "Un ajuste o una pieza acotada sobre algo que ya existe.",
+                    "sz_s_ex": "Reporte nuevo, formulario, alerta por correo o WhatsApp, automatizar una tarea, landing de una página.",
+                    "sz_m_v0": "De 2 a 6 semanas",
+                    "sz_m_v1": "Hasta 8 o 1 módulo",
+                    "sz_m_v2": "Hasta 2",
+                    "sz_m_v3": "Hasta 3",
+                    "sz_m_v4": "Un chatbot, o extraer datos de un tipo de documento",
+                    "sz_m_v5": "2 o 3",
+                    "sz_m_n": "Mediano",
+                    "sz_m_w": "Un módulo o una funcionalidad nueva completa.",
+                    "sz_m_ex": "Módulo de facturación o inventario, tablero de indicadores, chatbot empresarial, API con un sistema, sitio de varias páginas.",
+                    "sz_l_v0": "De 6 a 12 semanas",
+                    "sz_l_v1": "Hasta 20 o 3 módulos",
+                    "sz_l_v2": "Hasta 4",
+                    "sz_l_v3": "Hasta 6",
+                    "sz_l_v4": "Agentes, búsqueda sobre documentos de la empresa o varios tipos de documento",
+                    "sz_l_v5": "De 3 a 5",
+                    "sz_l_n": "Grande",
+                    "sz_l_w": "Un sistema o producto nuevo, o un cambio que toca todo un sistema.",
+                    "sz_l_ex": "Sistema administrativo nuevo, portal de clientes, app móvil sencilla, MVP, migración completa de un sistema.",
+                    "sz_r1": "Un proyecto es del tamaño más chico cuyos criterios cumple <b>todos</b>. Si rebasa uno, sube de tamaño; lo que rebase Grande se cotiza aparte.",
+                    "sz_r2": "Proponemos el tamaño en la ficha del proyecto y tú lo apruebas con ella.",
+                    "sz_r3": "Un proyecto no se divide para caber en cupos más chicos, salvo etapas que funcionen por sí solas y aceptemos por escrito.",
+                    "sz_r4": "Si crece durante el desarrollo se reclasifica: pasa a un cupo libre del nuevo tamaño, o lo adicional espera o se cotiza.",
+                    "sz_t": "Tamaño de cada proyecto",
+                    "sz_s": "Así decidimos si un proyecto es chico, mediano o grande y, por lo tanto, qué cupo ocupa.",
+                    "rs_c": "Crítica",
+                    "rs_h": "Alta",
+                    "rs_m": "Media",
+                    "rs_l": "Baja",
+                    "cd_t": "Condiciones clave",
+                    "cd_s": "Resumen claro de nuestros Términos y condiciones v1.0. Los términos completos van anexos a cada contrato y los lees y aceptas en tu portal antes de firmar.",
+                    "cd_h1": "Lunes a viernes, 12:00–19:00 (Ciudad de México); Enterprise también sábados. <b>No es 24/7.</b>",
+                    "cd_h2": "Son tiempos para <b>iniciar</b> la atención, dentro del horario, no de resolución.",
+                    "cd_h3": "Lo que se reporta fuera de horario se atiende en el siguiente horario; la atención 24/7 garantizada se contrata aparte.",
+                    "cd_h_t": "Horario y tiempos de atención",
+                    "cd_m1": "<b>Precio congelado:</b> 6 meses fijos con la misma mensualidad. Se renueva sola otros 6 al mismo precio salvo aviso de cualquiera de las partes con 2 semanas. Salir antes: 1.5 mensualidades o los meses que falten, lo que resulte menor.",
+                    "cd_m2": "<b>Mes a mes:</b> mínimo 3 meses al precio de lista. Después sigue solo y cancelas avisando por WhatsApp y correo 2 semanas antes del siguiente mes.",
+                    "cd_m3": "En las dos se paga mes a mes. Puedes subir de plan cuando quieras; bajar solo en mes a mes, cumplido el mínimo.",
+                    "cd_m_t": "Dos formas de contratar un plan",
+                    "cd_w1": "<b>Resultados, no horas:</b> los planes no son bolsas de horas; no se cuentan, no se acumulan y no se reclaman.",
+                    "cd_w2": "Un equipo, no un empleado: 100 % remoto, sin personal exclusivo ni de tiempo completo.",
+                    "cd_w3": "Solo tus contactos autorizados hacen solicitudes, y las prioridades y aprobaciones van por escrito.",
+                    "cd_w4": "El código es tuyo una vez pagado; al terminar el contrato entregamos código, credenciales y documentación.",
+                    "cd_w_t": "Cómo trabajamos",
+                    "cd_n1": "Mesa de ayuda a usuarios finales, capacitación del personal ni operación diaria (captura, reportes a mano).",
+                    "cd_n2": "Soporte de oficina: computadoras, celulares, impresoras, redes ni cuentas de correo de los usuarios.",
+                    "cd_n3": "Migraciones completas a otra tecnología o proveedor: se tratan como proyecto (cupo) o se cotizan.",
+                    "cd_n4": "Infraestructura, licencias y servicios de terceros, que paga el cliente.",
+                    "cd_n_t": "Lo que ningún plan incluye",
+                    "faq_q7": "¿Cuántos proyectos llevan a la par?",
+                    "faq_a7": "Depende de tu plan: Essential, 2 chicos o medianos; Growth, 1 grande más 2 chicos o medianos; Enterprise, 2 grandes más 2 medianos (o 4 chicos). El mantenimiento y las incidencias nunca ocupan cupo. <a href=\"#plan-projects\" style=\"color:var(--lav);text-decoration:underline\">Ve cómo funcionan los cupos</a>.",
+                    "faq_q8": "¿El soporte es 24/7?",
+                    "faq_a8": "No. Atendemos de lunes a viernes, de 12:00 a 19:00 (Ciudad de México), y Enterprise también los sábados. Puedes reportar a cualquier hora; las incidencias críticas se empiezan a atender en máximo 2 horas dentro del horario. La atención 24/7 garantizada se contrata aparte.",
                     "nav_services": "Servicios",
                     "nav_products": "Productos",
                     "nav_cases": "Casos",
@@ -1429,17 +1816,17 @@
                     "faq_title": "PREGUNTAS",
                     "faq_sub": "Dudas resueltas antes de la primera llamada.",
                     "faq_q1": "¿Puedo cancelar?",
-                    "faq_a1": "Sí. Mes a mes tiene un mínimo de 3 meses y después aviso de 30 días. Con precio congelado (6 meses), salir antes cuesta 1.5 mensualidades o los meses que falten, lo que resulte menor — nunca más.",
+                    "faq_a1": "Sí. Mes a mes tiene un mínimo de 3 meses; después cancelas avisando por WhatsApp y correo 2 semanas antes del siguiente mes. Con precio congelado (6 meses), salir antes cuesta 1.5 mensualidades o los meses que falten, lo que resulte menor — nunca más.",
                     "faq_q2": "¿De quién es el código?",
                     "faq_a2": "Tuyo. El código y los entregables se transfieren al cliente. No creamos dependencia — si mañana otro equipo lo toma, puede hacerlo.",
                     "faq_q3": "¿Si meten un bug quién lo paga?",
-                    "faq_a3": "Si es 100% culpa nuestra (cambios no autorizados, código que nosotros rompimos), lo corregimos sin costo. Si el cambio fue aprobado por ti y el bug se reporta después de 15 días, se atiende con cargo normal a las horas de tu plan.",
+                    "faq_a3": "Si es 100% culpa nuestra (cambios no autorizados, código que nosotros rompimos), lo corregimos sin costo. Si el cambio fue aprobado por ti y el bug se reporta después de 15 días, se atiende como una solicitud normal de tu plan.",
                     "faq_q4": "¿Qué no incluye?",
                     "faq_a4": "Infraestructura, licencias y servicios de terceros, y los proyectos fuera del alcance de tu plan: esos se cotizan aparte.",
                     "faq_q5": "¿Puedo integrar a mi equipo técnico?",
                     "faq_a5": "Totalmente. Nos sumamos a tus repos, procesos y herramientas. Trabajamos como extensión de tu equipo, no como una isla aparte.",
                     "faq_q6": "¿Cómo sé qué hicieron en el mes?",
-                    "faq_a6": "Recibes un reporte mensual con horas consumidas, tareas ejecutadas y avance. También puedes verlo en tu cuenta en cometax.click cuando quieras.",
+                    "faq_a6": "Recibes un reporte mensual con lo realizado y el avance de cada proyecto, y una sesión de planeación para acordar prioridades. También puedes verlo en tu cuenta en cometax.click cuando quieras.",
                     "guarantee_t": "Congela tu precio por 6 meses",
                     "guarantee_d": "Los precios de lista se actualizan cada semestre por tipo de cambio, costo de herramientas e inflación. Con el contrato de 6 meses tu mensualidad queda fija durante todo el plazo y, si renuevas, conservas ese mismo precio otros 6 meses.",
                     "lead_title": "LIDERAZGO",
@@ -1518,6 +1905,7 @@
         }
         applyLang(lang, false);
     })();
+    (function () { const b = document.getElementById('totop'); if (!b) return; const f = () => b.classList.toggle('on', window.scrollY > 900); window.addEventListener('scroll', f, { passive: true }); f(); })();
     function toggleMobileMenu() { document.getElementById('mobile-menu').classList.toggle('open'); }
 
     // ================= 2. APARICIÓN AL HACER SCROLL =================
