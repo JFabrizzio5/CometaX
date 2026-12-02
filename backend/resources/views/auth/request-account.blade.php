@@ -31,16 +31,48 @@
       <div>
         <span class="lbl">¿Qué te interesa?</span>
         <div class="mt-2 grid gap-2">
-          @foreach ($intereses as $i)
-            <label class="opt"><input type="radio" name="interest" value="{{ $i }}" class="accent-violet-500" @checked(old('interest') === $i)> {{ $i }}</label>
+          @foreach ($intereses as $n => $i)
+            <label class="opt"><input type="radio" name="interest" value="{{ $i }}" class="accent-violet-500" @checked(old('interest', $planElegido ? $intereses[0] : null) === $i) @if ($n === 0) data-es-plan @endif> {{ $i }}</label>
           @endforeach
         </div>
+        @error('interest') <p class="mt-1 text-xs text-red-300">{{ $message }}</p> @enderror
+      </div>
+
+      {{-- Plan que quiere activar: se usa para preparar su contrato al aprobar la cuenta. --}}
+      <div data-bloque-plan class="{{ old('interest', $planElegido ? $intereses[0] : null) === $intereses[0] ? '' : 'hidden' }} space-y-3 rounded-2xl border border-violet-400/30 bg-violet-500/[0.06] p-4">
+        <span class="lbl">Plan que quieres activar</span>
+        <div class="grid gap-2 sm:grid-cols-3">
+          @foreach ($planes as $k => $p)
+            <label class="opt flex-col !items-start"><span class="flex items-center gap-2"><input type="radio" name="plan" value="{{ $k }}" class="accent-violet-500" @checked(old('plan', $planElegido) === $k)> <b>{{ $p['nombre'] }}</b></span>
+              <span class="text-xs text-zinc-400">${{ number_format($p['congelado']) }}/mes congelado · ${{ number_format($p['mesames']) }} mes a mes · IVA incl.</span></label>
+          @endforeach
+        </div>
+        @error('plan') <p class="text-xs text-red-300">{{ $message }}</p> @enderror
+        <div class="grid gap-2 sm:grid-cols-2">
+          @foreach ($modalidades as $k => $t)
+            <label class="opt"><input type="radio" name="modalidad" value="{{ $k }}" class="accent-violet-500" @checked(old('modalidad', 'congelado') === $k)> {{ $t }}</label>
+          @endforeach
+        </div>
+        @error('modalidad') <p class="text-xs text-red-300">{{ $message }}</p> @enderror
+        <p class="text-xs text-zinc-400">Al aprobar tu cuenta te preparamos el contrato con este plan. Antes de firmar es necesario leer y aceptar los Términos y condiciones vigentes del servicio; te llegan con el contrato.</p>
       </div>
       <div><label class="lbl">¿Qué necesitas?</label><textarea name="message" rows="4" class="inp" placeholder="En dos o tres líneas: tu sistema, tu problema o tu idea." required>{{ old('message') }}</textarea></div>
       <label class="flex items-start gap-3 text-xs text-zinc-400"><input type="checkbox" name="privacy" value="1" class="mt-0.5 accent-violet-500" @checked(old('privacy'))>
         <span>Leí el <a href="{{ route('privacy') }}" target="_blank" class="text-white underline">aviso de privacidad</a> y autorizo a CometaX a usar estos datos para responder mi solicitud y, si se aprueba, abrir mi cuenta. Acepto que las comunicaciones formales sean por correo.</span></label>
       <button class="btn-pri h-12 w-full">Enviar solicitud</button>
     </form>
+    <script>
+      (function () {
+        const bloque = document.querySelector('[data-bloque-plan]');
+        const pintar = () => {
+          const esPlan = !!document.querySelector('[data-es-plan]:checked');
+          bloque.classList.toggle('hidden', !esPlan);
+          bloque.querySelectorAll('input[name=plan]').forEach(i => i.required = esPlan);
+        };
+        document.querySelectorAll('input[name=interest]').forEach(i => i.addEventListener('change', pintar));
+        pintar();
+      })();
+    </script>
     <p class="mt-5 text-center text-sm text-zinc-400">¿Ya tienes cuenta? <a href="{{ route('login') }}" class="text-white underline underline-offset-4">Entra</a></p>
   @endif
 @endcomponent

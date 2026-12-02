@@ -21,6 +21,24 @@ class Lead extends Model
         return ['privacy_accepted_at' => 'datetime', 'reviewed_at' => 'datetime'];
     }
 
+    /**
+     * Plan que pidió en la solicitud de cuenta, para prellenar su contrato.
+     *
+     * @return array{plan: string, modalidad: string}|null
+     */
+    public function planElegido(): ?array
+    {
+        if (! str_starts_with((string) $this->interest, 'Plan mensual · ')) {
+            return null;
+        }
+        $plan = collect(config('cometax.planes'))->search(fn ($p) => str_contains($this->interest, '· '.$p['nombre'].' ·'));
+        if ($plan === false) {
+            return null;
+        }
+
+        return ['plan' => $plan, 'modalidad' => str_contains($this->interest, 'Mes a mes') ? 'mesames' : 'congelado'];
+    }
+
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);

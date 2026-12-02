@@ -20,9 +20,22 @@ class SolicitudCuentaController extends Controller
         'Diagnóstico / todavía no sé',
     ];
 
-    public function create(): View
+    public const MODALIDADES = [
+        'congelado' => 'Precio congelado (6 meses)',
+        'mesames' => 'Mes a mes (mínimo 3 meses)',
+    ];
+
+    public function create(Request $request): View
     {
-        return view('auth.request-account', ['intereses' => self::INTERESES]);
+        // Desde la landing llega ?plan=essential|growth|enterprise: el plan queda marcado.
+        $plan = array_key_exists((string) $request->query('plan'), config('cometax.planes')) ? $request->query('plan') : null;
+
+        return view('auth.request-account', [
+            'intereses' => self::INTERESES,
+            'planes' => config('cometax.planes'),
+            'modalidades' => self::MODALIDADES,
+            'planElegido' => $plan,
+        ]);
     }
 
     public function store(Request $request, Correos $correos): RedirectResponse
@@ -38,12 +51,23 @@ class SolicitudCuentaController extends Controller
             'email' => ['required', 'email', 'max:200'],
             'phone' => ['nullable', 'string', 'max:30'],
             'interest' => ['required', Rule::in(self::INTERESES)],
+            'plan' => [Rule::requiredIf($request->input('interest') === self::INTERESES[0]), 'nullable', Rule::in(array_keys(config('cometax.planes')))],
+            'modalidad' => [Rule::requiredIf($request->input('interest') === self::INTERESES[0]), 'nullable', Rule::in(array_keys(self::MODALIDADES))],
             'message' => ['required', 'string', 'min:10', 'max:2000'],
             'privacy' => ['accepted'],
         ], [
             'privacy.accepted' => 'Necesitamos tu autorización para usar tus datos y contestarte.',
             'message.required' => 'Cuéntanos en dos líneas qué necesitas.',
+            'plan.required' => 'Elige el plan que quieres activar.',
+            'modalidad.required' => 'Elige cómo quieres contratarlo.',
         ]);
+
+        // El plan elegido viaja en «interest» («Plan mensual · Growth · Precio congelado (6 meses)»):
+        // al aprobar la cuenta, el contrato se prepara con él (Lead::planElegido()).
+        if ($data['interest'] === self::INTERESES[0] && ! empty($data['plan'])) {
+            $data['interest'] = 'Plan mensual · '.config("cometax.planes.{$data['plan']}.nombre").' · '.self::MODALIDADES[$data['modalidad']];
+        }
+        unset($data['plan'], $data['modalidad']);
 
         // Misma respuesta exista o no la cuenta (no revela quién es cliente) y tope global de
         // solicitudes por hora, para que el formulario no sirva para mandar correos a terceros.

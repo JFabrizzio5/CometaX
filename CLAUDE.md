@@ -39,7 +39,7 @@ Dentro de `#plans` (2026-12-02): «para qué es» y límites en cada tarjeta, av
 Términos y condiciones vigentes antes de contratar (soporte no 24/7), tabla `#plan-compare` y `#plan-terms` con
 resumen plegable. Sale de los Términos y condiciones v1.0, sección 04: si cambian, actualizar aquí también.
 Mes a mes: la landing dice «precio sujeto a cambios», sin periodicidad; no se tocan los términos (decisión del usuario, 2026-12-02).
-Los links "Diagnóstico gratis" van a `diagnostico/`; "Elegir plan" pasa `?plan=`.
+Los links "Diagnóstico gratis" van a `diagnostico/`; "Elegir plan" va a `cometax.click/panel/solicitar-cuenta?plan=` (la solicitud de cuenta con el plan marcado; al aprobarla, el contrato se prellena con ese plan).
 
 ## Estructura de la página (`<main id="view-home">`)
 
@@ -55,7 +55,7 @@ con `showPage('home'|'hub')`.
 `translations = { en: {...}, es: {...} }` con `data-i18n="clave"` en el HTML.
 El literal del HTML es el **inglés**; el español vive solo en el diccionario.
 
-- **Las dos listas deben tener exactamente las mismas claves** (hoy 309 c/u). Si
+- **Las dos listas deben tener exactamente las mismas claves** (hoy 310 c/u). Si
   agregas texto nuevo, agrégalo a EN **y** ES o el toggle mostrará inglés suelto.
 - `toggleLanguage()` cambia el texto dentro de un `setTimeout(..., 200)`. Si
   verificas por script, **espera >300 ms** o leerás el valor viejo y creerás que

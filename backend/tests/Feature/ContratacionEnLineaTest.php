@@ -835,4 +835,27 @@ class ContratacionEnLineaTest extends TestCase
 
         Carbon::setTestNow();
     }
+
+    public function test_la_solicitud_con_plan_prepara_el_contrato_con_ese_plan(): void
+    {
+        // Desde la landing: ?plan=growth deja el plan marcado.
+        $this->get(route('account-request.create', ['plan' => 'growth']))->assertOk()
+            ->assertSee('Plan que quieres activar')->assertSee('value="growth" class="accent-violet-500" checked', false);
+
+        $base = ['name' => 'Luis', 'company' => 'Tacos SA', 'email' => 'luis@tacos.mx', 'interest' => 'Plan mensual (Essential, Growth o Enterprise)',
+            'message' => 'Queremos el plan para nuestro sistema de pedidos.', 'privacy' => 1];
+        $this->post(route('account-request.store'), $base)->assertSessionHasErrors(['plan', 'modalidad']);
+        $this->post(route('account-request.store'), $base + ['plan' => 'growth', 'modalidad' => 'mesames'])->assertSessionHasNoErrors();
+
+        $lead = Lead::firstOrFail();
+        $this->assertSame('Plan mensual · Growth · Mes a mes (mínimo 3 meses)', $lead->interest);
+        $this->assertSame(['plan' => 'growth', 'modalidad' => 'mesames'], $lead->planElegido());
+
+        $this->actingAs($this->staff, 'consultant')->post(route('admin.requests.approve', $lead), ['client_name' => 'Tacos SA'])->assertRedirect();
+        $clientId = User::where('email', 'luis@tacos.mx')->value('client_id');
+        $this->actingAs($this->staff, 'consultant')->get(route('admin.contracts.create', ['tipo' => 'contrato', 'client' => $clientId]))
+            ->assertOk()->assertSee('pidió el plan')
+            ->assertSee('<option value="growth" selected', false)
+            ->assertSee('<option value="mesames" selected', false);
+    }
 }

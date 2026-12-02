@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\Contract;
 use App\Models\ContractTemplate;
+use App\Models\Lead;
 use App\Models\Project;
 use App\Models\ProjectRequest;
 use App\Services\Correos;
@@ -128,10 +129,20 @@ class ContratoAdminController extends Controller
             'projects' => Project::orderBy('name')->get(['id', 'name', 'client_id']),
             'kind' => in_array($request->query('tipo'), array_keys(Contract::KINDS), true) ? $request->query('tipo') : 'contrato',
             'clientId' => $request->query('client'),
+            'prefill' => $this->planDeSuSolicitud($request->query('client')),
             'template' => ContractTemplate::current(),
             'defaults' => config('cometax.contrato_defaults'),
             'planes' => config('cometax.planes'),
         ]);
+    }
+
+    /** Si el cliente pidió un plan al solicitar su cuenta, el contrato arranca con ese plan. */
+    private function planDeSuSolicitud($clientId): array
+    {
+        $lead = $clientId ? Lead::where('client_id', $clientId)->where('source', 'solicitud_cuenta')->latest()->first() : null;
+        $elegido = $lead?->planElegido();
+
+        return $elegido ? ['contrata' => 'plan', ...$elegido] : [];
     }
 
     public function store(Request $request): RedirectResponse
